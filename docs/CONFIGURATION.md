@@ -27,13 +27,19 @@ Replace both defaults before deployment. The current values are placeholders.
 
 ## Translations
 
-`framework.enabled_locales` is set to `['en']` in `config/packages/framework.yaml`. `translations/messages.en.yaml` holds general messages for shared pages. Templates still use literal text until the full translation pass.
+`framework.enabled_locales` is set to `['en']` in `config/packages/framework.yaml`, and `en` is the default locale. Three catalogs live in `translations/`:
+
+- `messages.en.yaml` covers page titles, navigation, form labels, flash messages, and email texts. Templates render these keys through the `trans` filter, and the form theme translates label keys through the `messages` domain.
+- `validators.en.yaml` covers the entity and form constraint messages. The validator translates them through the `validators` domain.
+- `security.en.yaml` covers `app.verified_email_required`, the key `VerifiedUserChecker` throws. The login template translates it through the `security` domain.
+
+Email subjects are set inside the email templates through `email.setSubject()`. Adding a locale means copying the three catalogs and enabling the locale in `framework.enabled_locales`. For pages with long prose, follow the content-heavy pages policy in `docs/DECISIONS.md`: prose comes from per-locale templates or from a dataset, not from the catalogs.
 
 ## Security and signed URLs
 
 `config/packages/security.yaml` defines a user provider and a `form_login` authenticator on the `main` firewall. The routes are `app_login` and `app_logout`. `App\Security\VerifiedUserChecker` requires a verified email address before login. Successful login and logout redirect to `app_index`. The profile route uses `#[IsGranted('ROLE_USER')]`. The `access_control` list is still empty.
 
-`framework.uri_signer.expiration` is currently unset. Symfony 8.2 deprecates signed URIs without an expiration. Check the verify-email bundle behavior before setting a default. The option is documented in `config/reference.php` near line 637.
+`framework.uri_signer.expiration` is unset. Symfony 8.2 deprecates signed URIs without an expiration, but that option configures the framework's own `uri_signer` service and does not reach the private signer the verify-email bundle builds for its links. `config/services.yaml` instead overrides the bundle's `symfonycasts.verify_email.uri_signer` service with the arguments the bundle uses, `'%kernel.secret%'` and `signature`, plus a default expiration of 1 day. The value stays above the bundle link lifetime of 1 hour (`symfonycasts_verify_email.lifetime`, default 3600), because the bundle then reports an expired link while the signer reports an invalid signature. No bundle release passes an expiration, including the 2.x branch under development, so the override stays until the bundle fixes its `sign()` call. The choice is recorded in `docs/DECISIONS.md`.
 
 ## Symfony version
 
