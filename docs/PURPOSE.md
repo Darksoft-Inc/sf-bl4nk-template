@@ -16,6 +16,7 @@ The current code provides the base and part of account management. The features 
 | Feature | What the starter app must provide |
 |---|---|
 | Account management | Registration, email verification, login, logout, password reset, and a profile page with personal details and password change. |
+| Login audit | Record every login and every restore of a persistent session with the IP, for later review; keep the records bounded by a scheduled cleanup with a manual trigger. The last connection metadata shows on the profile page and in the admin user list. |
 | Announcement blog | Publish short announcements and show them in a list and on a detail page. |
 | Simple documentation pages | Serve edited documentation pages with stable links. |
 | Generated documentation pages | Build pages from metadata declared on business services. The metadata format must not depend on one application's domain. |
@@ -24,7 +25,7 @@ The current code provides the base and part of account management. The features 
 | Scheduled maintenance | Run recurring maintenance tasks and record their results. These actions may also be started manually from admin pages. |
 | Translations | Translate interface texts, messages, and emails. |
 | Flexible dataset import | Load structured datasets in development and production. Use the same import code where practical. |
-| User-provided data | Accept, validate, store, and display user uploads such as images. |
+| User-provided data | Accept, validate, store, and display user uploads in three categories: the account avatar, shared images, and shared plain-text files. Archives, word processor documents, and PDF files are out of scope. |
 | Responsive interface | Work on desktop, tablet, and mobile screens. |
 | Search in large data sets | Provide autocomplete where a full list is too large to show at once. |
 | Reusable interface components | Build pages from modular Twig components and icons. |
