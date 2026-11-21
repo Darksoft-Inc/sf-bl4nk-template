@@ -92,6 +92,26 @@ Evidence: `templates/components/Navbar.html.twig` holds the navigation and `temp
 
 Consequence: pages render without a network connection, and a new icon in a template needs one `php bin/console ux:icons:lock` run before it renders offline. See `docs/ARCHITECTURE.md`.
 
+## Admin section
+
+Decision from 2026-11-21: admins are users with `ROLE_ADMIN` stored in the roles field, the `/admin` paths are guarded twice, and both admin lists paginate with `symfony/ux-pagination` in offset mode.
+
+Evidence: `User::getRoles()` guarantees `ROLE_USER` for everyone, so no role hierarchy is needed. `config/packages/security.yaml` guards `^/admin` and the controllers repeat the check with `#[IsGranted('ROLE_ADMIN')]`. `config/packages/ux_pagination.yaml` selects the Bootstrap theme shipped with the bundle, and the lists order on stable keys with a fixed page size of 10. The user edit form lives in a modal per row, built from the UX Toolkit bootstrap kit; the forms are named `user_edit_{id}` so ten rows on a page do not produce duplicate field ids. The password fields on the public forms got the toggle from the `password-visibility` recipe of the common kit.
+
+Consequence: a new admin page follows the same rules: an `/admin` path, the `IsGranted` attribute, and the shared layout in `templates/layouts/admin.html.twig`. The announcement gained its author; the migration was generated with `symfony console make:migration` against the development database. The user edit replaces the roles wholesale but an admin cannot remove the own admin role: the controller rejects the change with a flash and reloads the user, and rejected or invalid submissions reload the user as well so the list never shows unflushed in-memory values.
+
+Why the reload is needed: a mapped form writes the submitted values into the model during submit, before validation, so an invalid submission leaves them in the managed entity. Under the test client the kernel and its entity manager survive the redirect, and the list query then returns the managed instance instead of the database row. Production processes rebuild the entity manager per request, and the reload also removes the risk of a later flush in the same request writing rejected values.
+
+## Announcement search
+
+Decision from 2026-11-21: the announcements page carries a TomSelect autocomplete field that searches the title and the content and jumps to the selected announcement.
+
+Evidence: `AnnouncementAutocompleteField` is an entity autocomplete field over `Announcement` with `searchable_fields` set to title and content, ten results at most, served by the bundle route `/autocomplete/{alias}`. The results are public data, so the endpoint needs no role. `AnnouncementSearchType` submits as GET without CSRF, and the index controller redirects to the detail page of the selected announcement. `assets/controllers.json` autoimports the Bootstrap 5 TomSelect stylesheet, matching the app layout.
+
+Consequence: another searchable entity repeats the pattern: one autocompleter field class, one small GET form, one redirect on submit. The endpoint alias derives from the field class name, `announcement_autocomplete_field`.
+
+The admin searches from 2026-11-21 follow the same pattern with two differences. The lists stay in place: selecting a user or an announcement filters the list to that record instead of navigating away. The endpoints live under the bundle's one flat namespace, `/autocomplete/{alias}`, not under `/admin` or `/announcements`: the alias carries the scope by name and the field carries the access rule. `AdminUserAutocompleteField` sets `security: 'ROLE_ADMIN'`, so anonymous callers are sent to the login page by the firewall and non-admins get 403. The admin announcement search reuses the public field, because announcement titles are public data.
+
 ## Announcement blog
 
 Decision from 2026-11-21: the blog ships the read side only, without an author field.

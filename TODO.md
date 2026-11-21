@@ -44,13 +44,24 @@ The remaining target features from `docs/PURPOSE.md`, in build order. Each item 
   - Verified on 2026-11-21: `php bin/phpunit` and `vendor/bin/pest -v` pass with 40 tests and 314 assertions, PHPStan and the lint commands pass, `doctrine:schema:validate --env=test` reports sync, and the suite passes with outbound HTTPS blackholed, which proves the icons render from the locked files. `doctrine:migrations:migrate` applied the migration to the dev database and `symfony console doctrine:schema:validate` reports the dev schema in sync.
 - [x] Simple documentation pages: edited pages with stable links. Needs the content decision recorded in `docs/DECISIONS.md`.
   - Proof of concept: `DocumentationController` renders `/docs/{page}` from `templates/documentation/{page}.{locale}.html.twig`, trying the current locale then the default locale. A new page or locale variant is a dropped template file; the URL stays stable. `welcome.en.html.twig` is the first page.
-- [ ] Private sections and admin functions: roles, access rules, separated admin pages, and pagination for large record sets (`symfony/ux-pagination`). The announcement write path and an author field land here.
-- [ ] Search in large data sets: autocomplete on the first searchable data (`symfony/ux-autocomplete`, `tom-select`, `serializer`).
+- [x] Private sections and admin functions: roles, access rules, separated admin pages, and pagination for large record sets (`symfony/ux-pagination`). The announcement write path and an author field land here.
+  - Admins hold `ROLE_ADMIN` in the roles field; `access_control` guards `^/admin` and the controllers repeat the check with `#[IsGranted]`. The admin pages extend `templates/layouts/admin.html.twig`, and both lists paginate through ux-pagination with its Bootstrap theme, 10 per page.
+  - User management: paginated list and a per-row modal from the UX Toolkit with a form that edits the email, the verified state, and the roles through a multi select. `ROLE_ADMIN` is the only assignable role today; an admin cannot remove the own admin role, and rejected or invalid submissions reload the user before the list renders again. Basic by design; other improvements are expected later.
+  - Announcement management: paginated list, a create form, and an edit form with a textarea for the content. The author of a new announcement is the signed-in admin; the migration adding `author_id` was generated with `symfony console make:migration` against the dev database and migrated there. The public detail page shows the author.
+  - The password fields on the registration, reset change, and profile forms got the reveal or hide button from the `password-visibility` recipe, installed from the installed `symfony/ux-toolkit` package.
+  - Verified on 2026-11-21: `php bin/phpunit` and `vendor/bin/pest -v` pass with 56 tests and 385 assertions, PHPStan, `php-cs-fixer`, and the lint commands pass, and the dev and test schemas validate in sync. Later the same day, both admin lists gained an autocomplete search: the user search endpoint is guarded by `ROLE_ADMIN` on the field itself and filters the list to the selected record, and the announcement search reuses the public autocompleter.
+- [x] Search in large data sets: autocomplete on the first searchable data (`symfony/ux-autocomplete`, `tom-select`, `serializer`).
+  - The announcements page carries a TomSelect search over title and content, served by the bundle route `/autocomplete/announcement_autocomplete_field` through `AnnouncementAutocompleteField`. The GET search form skips CSRF, and selecting an announcement redirects to its detail page. The `serializer` package stays for the map annotations, the next consumer of JSON data.
+  - Verified on 2026-11-21: `php bin/phpunit` and `vendor/bin/pest -v` pass with 59 tests and 403 assertions, PHPStan and the lint commands pass, and the live dev server rendered the search form, the generated controllers module, the Bootstrap 5 TomSelect stylesheet, and the endpoint result.
 - [ ] User-provided data: upload validation, storage, and display (`symfony/ux-dropzone`). Storage and image processing are open decisions.
 - [ ] Annotated 2D map: a map page with annotations as JSON (`symfony/ux-map`, `symfony/ux-leaflet-map`, `serializer`, `ux-router`).
 - [ ] Scheduled maintenance: recurring tasks with recorded results and a manual trigger (`symfony/scheduler`, `messenger`). Forces the messenger transport decision recorded in `docs/DECISIONS.md`.
 - [ ] Generated documentation pages: build pages from metadata on business services. The format must stay domain independent.
 - [ ] Flexible dataset import: load structured datasets in development and production.
+
+## Lower-priority improvements
+
+- [ ] Announcement content: a richer rendering than `nl2br` plain text. The form can gain a better editor together with it.
 
 ## Closed on 2026-11-21
 

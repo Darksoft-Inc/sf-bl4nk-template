@@ -18,6 +18,7 @@ app:
         profile: Profile
         announcements: Announcements
         documentation: Documentation
+        admin: Admin
         toggle: 'Toggle navigation'
     account:
         email: Email
@@ -32,7 +33,48 @@ app:
     announcement:
         none: 'No announcements yet.'
         published_on: 'Published on %date%'
+        posted_by: 'Posted by %author%'
         back: 'Back to announcements'
+        title: Title
+        published_at: 'Published at'
+        content: Content
+        search:
+            label: 'Search an announcement'
+            placeholder: 'Type to search announcements'
+            go: Open
+    admin:
+        navigation:
+            section: 'Admin sections'
+            users: Users
+            announcements: Announcements
+        page:
+            users: Users
+            announcements: Announcements
+        user:
+            edit: Edit
+            save: Save
+            close: Close
+            actions: Actions
+            roles: Roles
+            administrator: Administrator
+            search:
+                label: 'Search a user'
+                placeholder: 'Type to search users'
+        announcement:
+            new: 'New announcement'
+            edit_page: 'Edit announcement'
+            author: Author
+            search:
+                label: 'Search an announcement'
+                placeholder: 'Type to search announcements'
+        flash:
+            user_updated: 'The user has been updated.'
+            user_not_updated: 'The user could not be updated.'
+            self_demotion_forbidden: 'You cannot remove your own admin role.'
+            announcement_created: 'The announcement has been created.'
+            announcement_updated: 'The announcement has been updated.'
+        search:
+            filter: Filter
     flash:
         email_verified: 'Your email address has been verified.'
         email_already_verified: 'Your email address has already been verified.'
