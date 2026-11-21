@@ -66,7 +66,7 @@ Profiler and UX routes exist in development. They are not part of the product su
 - `RegistrationController` creates users, sends verification email, and verifies email links.
 - `ResetPasswordController` handles reset requests, reset confirmation, token validation, and password changes.
 - `SecurityController` displays the login form and declares the logout route.
-- `ProfileController` shows account details, changes the signed-in user's password, and stores the avatar: a validated upload saved under `public/uploads/avatars/` with a random name, after deleting the previous file.
+- `ProfileController` shows account details, changes the signed-in user's password, and replaces the avatar through `App\Uploads\AvatarStorage`: a validated upload saved under a random name, after deleting the previous file.
 
 ## Entities
 
@@ -94,7 +94,7 @@ Profiler and UX routes exist in development. They are not part of the product su
 - `LoginAuditSearchType` wraps one IP text field in a GET form without CSRF, because a search changes nothing.
 - `MapFormType` edits the map name, the zoom caps, and the background image chosen from the pool; the image field is unmapped because saving it also records the pixel size read from the file. A callback constraint on `maxZoom` rejects a maximum below the minimum.
 - `MapImageFormType` collects the pool upload through the `ux-dropzone` control, with the same content-sniffed validation as the avatar.
-- `MapPointFormType` edits a pin: title, description, x and y bounded to the map space, and the symbols as icon names validated by rendering them, so an unknown icon cannot reach the public display.
+- `MapPointFormType` edits a pin: title, description, x and y bounded to the map space, and the symbols as icon names parsed through `Symbols`, whose parse rule is shared with the controller write, and validated by rendering them, so an unknown icon cannot reach the public display.
 - `MapRouteTypeFormType` edits the type name and the color through the native color input.
 - `MapRouteFormType` edits a route: the type among the types of the map, the optional name, the description, the major flag, and the vertices as one "x, y" pair per line through `RoutePoints`, whose parse rule is shared with the controller write.
 - `KeepCurrentData` supplies the `empty_data` closure for the mapped fields with non-nullable setters: a submission that a browser cannot produce (an empty required field) keeps the current value instead of crashing the request. See `docs/DECISIONS.md`.
@@ -112,13 +112,13 @@ Registration and password reset use the same password rules. In the `dev` enviro
 - `ResetPasswordRequestRepository` uses the SymfonyCasts reset password repository trait.
 - `LoginAuditRepository` lists the audit rows newest first with the optional IP pattern filter, and counts or removes the rows older than a threshold.
 - `MaintenanceRunRepository` returns the latest recorded runs of a task.
-- `MapRepository` returns the maps newest first and finds the maps that use one image file name; the kind uses the second method to report pool owners and refuse in-use removals.
+- `MapRepository` returns the maps newest first and finds the maps that use one of a list of image file names; the kind uses the second method to report pool owners and refuse in-use removals.
 - `EmailVerifier` generates signed verification URLs and marks users as verified after validation.
 - `PasswordChanger` sets a new password on an account and writes it; registration, the password reset, and the profile page share the one write path.
 - `VerifiedUserChecker` rejects unverified users during authentication and session refresh.
 - `App\Security\LoginAuditSubscriber` listens to `LoginSuccessEvent`, records the audit row, and updates the last connection metadata. See `docs/DECISIONS.md` for why this event keeps the table from filling up per request.
 - `App\Message\LoginAuditCleanup` is the cleanup message; `App\MessageHandler\LoginAuditCleanupHandler` removes the expired rows and records the run; `App\Task\LoginAuditCleanupTask` is the scheduler entry that dispatches the message once a day. `App\Maintenance\LoginAuditRetention` holds the retention window (`app.login_audit_retention_days`): the handler and the maintenance page both ask it for the threshold, so the parameter and the arithmetic live in one place.
-- `App\Uploads` holds the upload kinds: `UploadKindInterface` defines the contract, `AvatarUploadKind` manages the avatars with its own location and file-name rule, and `MapImageUploadKind` manages the map image pool, refusing a removal while a map uses the file through `UploadInUseException`. Kinds register through the `app.upload_kind` tag.
+- `App\Uploads` holds the upload kinds: `UploadKindInterface` defines the contract and `AbstractDirectoryUploadKind` implements the directory listing and the name checks shared by the kinds, so each kind states its location, its file-name rule, and who references its files. `AvatarUploadKind` manages the avatars, `MapImageUploadKind` the map image pool, refusing a removal while a map uses the file through `UploadInUseException`, and `AvatarStorage` owns the avatar write path: the profile page replaces an avatar through it and the avatar kind clears a removed file with its referencing account through it. Kinds register through the `app.upload_kind` tag; the map form takes its image choices from the kind's listing, not from its own directory scan.
 - `App\Map\UxMapBuilder` turns one `Map` entity into the ux-map definition of the public display: it scales the pixel space into the range `Point` accepts, renders the pin and symbol icons, escapes the popup texts, and carries the image URL and the space in the map `extra`. The design choices are in `docs/DECISIONS.md`.
 - `assets/controllers/image_map_controller.js` decorates the ux-map Leaflet controller through its `ux:map:*` events: it switches the map to `L.CRS.Simple`, draws the background image, styles the pins and lines, and applies the pins, symbols, and lines filters.
 
