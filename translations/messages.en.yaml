@@ -8,12 +8,17 @@ app:
         reset_password: 'Reset your password'
         check_email: 'Password Reset Email Sent'
         profile: Profile
+        announcements: Announcements
     navigation:
+        start: Start
         login: Log in
         logout: Log out
         register: Register
         reset_password: 'Reset your password'
         profile: Profile
+        announcements: Announcements
+        documentation: Documentation
+        toggle: 'Toggle navigation'
     account:
         email: Email
         password: Password
@@ -24,6 +29,10 @@ app:
         forgot_password: 'Forgot your password?'
     login:
         logged_in_as: 'You are logged in as %identifier%.'
+    announcement:
+        none: 'No announcements yet.'
+        published_on: 'Published on %date%'
+        back: 'Back to announcements'
     flash:
         email_verified: 'Your email address has been verified.'
         email_already_verified: 'Your email address has already been verified.'
@@ -32,6 +41,9 @@ app:
         agree_terms: 'Agree terms'
         new_password: 'New password'
         repeat_password: 'Repeat Password'
+        password:
+            show: 'Show password'
+            hide: 'Hide password'
     reset_password:
         request_help: 'Enter your email address, and we will send you a link to reset your password.'
         send_email: 'Send password reset email'
