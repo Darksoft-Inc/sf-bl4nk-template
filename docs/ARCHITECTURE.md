@@ -13,7 +13,7 @@ This page describes the current application, not a target design. `TODO.md` list
 | `app_check_email` | `/reset-password/check-email` | Confirmation page after a reset request. |
 | `app_reset_password` | `/reset-password/reset/{token}` | Validates the token and changes the password. |
 | `app_login` | `/login` | Displays the login form. The firewall handles POST requests. |
-| `app_logout` | `/logout` | Intercepted by the firewall to end the session. |
+| `app_logout` | `/logout` | POST only, behind the `logout` CSRF token. Intercepted by the firewall to end the session. |
 | `app_profile` | `/profile` | Shows account details and a password change form. |
 | `app_announcement_index` | `/announcements` | Lists announcements, newest first. |
 | `app_announcement_show` | `/announcements/{id}` | Shows one announcement. Unknown ids return 404. |
@@ -99,7 +99,7 @@ Profiler and UX routes exist in development. They are not part of the product su
 - `MapRouteFormType` edits a route: the type among the types of the map, the optional name, the description, the major flag, and the vertices as one "x, y" pair per line through `RoutePoints`, whose parse rule is shared with the controller write.
 - `KeepCurrentData` supplies the `empty_data` closure for the mapped fields with non-nullable setters: a submission that a browser cannot produce (an empty required field) keeps the current value instead of crashing the request. See `docs/DECISIONS.md`.
 
-`templates/form/fields.html.twig` is a form theme registered after the Bootstrap layout. It wraps every Symfony-rendered password field with the visibility toggle from the `password-visibility` recipe. The login form is raw HTML and keeps its plain field.
+`templates/form/fields.html.twig` is a form theme registered after the Bootstrap layout. It wraps every Symfony-rendered password field with the visibility toggle from the `password-visibility` recipe, including the one on the login form, which `LoginFormType` renders with the field names the firewall expects.
 
 The autocomplete uses `assets/controllers.json`: the recipe entry registers the bundle Stimulus controller eagerly and autoimports the Bootstrap 5 TomSelect stylesheet. `importmap.php` maps `@symfony/ux-autocomplete` to the local vendor controller, and `symfony/stimulus-bundle` generates the controllers module from both sources at serve time.
 
@@ -123,8 +123,8 @@ Registration and password reset use the same password rules. In the `dev` enviro
 
 ## Templates
 
-- `templates/base.html.twig` loads the importmap, the JavaScript entrypoint, the `Navbar` component, the `FlashMessages` component, and the content container.
-- `templates/components/` holds the anonymous Twig components: `Navbar` renders the navigation with the account links, and `FlashMessages` renders every flash type as a Bootstrap alert with an icon.
+- `templates/base.html.twig` loads the importmap, the JavaScript entrypoint, the `Navbar` component, the `FlashMessages` component, and the content container. The root element carries `lang="{{ app.request.locale }}"` and `data-bs-theme="dark"`.
+- `templates/components/` holds the anonymous Twig components: `Navbar` renders the navigation with the account links, `FlashMessages` renders every flash type as a Bootstrap alert with an icon, a dismiss button, and, for the successes, an automatic close after 5 seconds with a countdown bar, `PostLink` submits a link as a POST form with a CSRF token, `LogoutLink` wraps `PostLink` for the logout route, `Modal` with its `Header`, `Title`, `Body`, and `Footer` sub-components renders the admin dialogs, and `MaintenanceNav` renders the maintenance sub-navigation. `PostLink`, `LogoutLink`, and `Modal` come from the UX Toolkit recipes, and the flash alerts use its `closeable` Stimulus controller.
 - `templates/announcement/` holds the announcement list and detail pages. `templates/documentation/` holds the documentation pages, named `{page}.{locale}.html.twig`: the route `/docs/{page}` tries the current locale first, then the default locale, and a page or a locale variant is added by dropping the template file. `templates/map/` holds the public map list and the map display page with its filter panel. `templates/index/`, `templates/profile/`, `templates/registration/`, `templates/reset_password/`, and `templates/security/` contain the page and email templates.
 - `templates/layouts/admin.html.twig` extends the base template with the admin section navigation. The pages under `templates/admin/` extend it and fill the `admin_body` block. `templates/admin/map/` holds the map pages and the point, route type, and route form pages.
 - `templates/admin/login_audit/` holds the audit list. `templates/admin/maintenance/` holds the maintenance pages, which share the `MaintenanceNav` sub-navigation from `templates/components/`.

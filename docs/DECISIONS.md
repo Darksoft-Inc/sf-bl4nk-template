@@ -22,6 +22,12 @@ Evidence: `var/` is ignored by git. `assets/app.js` imports `styles/app.scss`. T
 
 Consequence: a fresh checkout needs `symfony console sass:build` before pages and browser tests work.
 
+Decision from 2026-11-21: the interface carries a "roman noir 1930s" palette as a proof of concept, compiled from the Bootstrap source.
+
+Evidence: `assets/styles/app.scss` overrides the eight theme colors before the vendor import (brass `#c9a13b` as `$primary`, aged paper as `$light`, smoke as `$secondary`, dried-blood red as `$danger`) and sets warm dark-mode surfaces after it, because the base template sets `data-bs-theme="dark"`. TomSelect hard-codes a light dropdown border, so the stylesheet points it at the theme border color.
+
+Consequence: the prebuilt `bootstrap.min.css` is never loaded. Color customization needs the Sass path, and the SCSS source arrives through composer as `twbs/bootstrap`, so the unused `bootstrap/dist/css/bootstrap.min.css` entry was removed from `importmap.php` on 2026-11-21. The `bootstrap` JavaScript entry stays: `assets/app.js` imports it for the modal and navbar scripts. The palette is a proof of concept: replace the variables in `assets/styles/app.scss` when the project chooses its final look.
+
 ## Symfony version
 
 Current choice: Symfony `8.2.*`, currently installed as 8.2.0-BETA2.
@@ -39,6 +45,18 @@ Evidence: `config/packages/security.yaml` configures `form_login` with CSRF prot
 Consequence: unverified users cannot sign in. The profile route requires `ROLE_USER` through `#[IsGranted('ROLE_USER')]`. `access_control` is still empty.
 
 Open question: which other routes need access rules when the app grows.
+
+Decision from 2026-11-21: logout submits as POST behind the `logout` CSRF token, through the `logout-link` recipe of the UX Toolkit.
+
+Evidence: `config/packages/security.yaml` sets `enable_csrf: true` on the firewall logout, the `app_logout` route accepts POST only, and the navbar, the start page, and the login page render `<twig:LogoutLink>`, which wraps the existing `PostLink` component. `config/packages/csrf_protection.yaml` already listed `logout` among the stateless token ids, so the double-submit cookie flow covers the token without a session, and the `csrf-protection` Stimulus controller already runs on the hidden field the recipe renders. A GET request gets a 405, and a bad token gets a 403 and keeps the session.
+
+Consequence: `SecurityControllerTest` submits the rendered logout form, and its new case covers the 405 on GET. `CsrfProtectionControllerTest` covers the bad token. The two maintenance tests pick the token of their own form instead of the first `_csrf_token` input on the page, because the navbar logout form carries one too.
+
+Decision from 2026-11-21: the login page renders through `App\Form\LoginFormType` like every other form.
+
+Evidence: the type has no block prefix, so its unmapped children submit as `_username`, `_password`, and `_remember_me`, the parameter names the `form_login` firewall reads, and the firewall still validates the `_csrf_token` field itself with the `authenticate` token id, so the form disables its own CSRF layer. The Bootstrap 5 form theme styles the fields, and the shared password form theme adds the visibility toggle.
+
+Consequence: the login page matches the styling and the toggle of the other password pages, and the login tests submit the same field names as before, so no test data changed.
 
 ## Email verification signer
 
@@ -91,6 +109,16 @@ Decision from 2026-11-21: the base template renders anonymous Twig components, a
 Evidence: `templates/components/Navbar.html.twig` holds the navigation and `templates/components/FlashMessages.html.twig` renders every flash type as a Bootstrap alert with an icon. `base.html.twig` calls both, so the per-page flash loops in the register and reset request templates are gone. `ux:icons:lock` imported the 11 icons used by the templates into `assets/icons/`.
 
 Consequence: pages render without a network connection, and a new icon in a template needs one `php bin/console ux:icons:lock` run before it renders offline. See `docs/ARCHITECTURE.md`.
+
+Decision from 2026-11-21: the root element declares its language and the dark theme, and the account logout renders through the `logout-link` recipe.
+
+Evidence: `templates/base.html.twig` opens with `<html lang="{{ app.request.locale }}" data-bs-theme="dark">`. The language attribute lets screen readers pick the pronunciation and gives the dormant `symfony/ux-translator` runtime its page locale if it is ever wired; the theme attribute belongs to the palette record in the Generated CSS section. `ux:install logout-link --kit=common` wrote `templates/components/LogoutLink.html.twig`, which reuses `PostLink` and `logout_path()`.
+
+Decision from 2026-11-21: the flash alerts dismiss through the `closeable` recipe, and the successes close on their own.
+
+Evidence: `ux:install closeable --kit=common` wrote `assets/controllers/closeable_controller.js`. `templates/components/FlashMessages.html.twig` adds the close button as Bootstrap's `btn-close` inside an `alert-dismissible` alert and drives it with `closeable#close`; success and info alerts carry `data-closeable-auto-close-value="5000"` and a countdown bar styled in `assets/styles/app.scss`, while every other type stays until dismissed. Successes use `role="status"` and the rest keep `role="alert"`, so an auto-removing message is not announced as urgent.
+
+Consequence: a dismissed or auto-closed flash is gone from the DOM, and a page reload brings it back only through a new redirect, which the session never sends: the flash bag is consumed on render.
 
 ## Admin section
 
@@ -207,6 +235,12 @@ Removed: `symfony/web-link` and `symfony/expression-language`. No installed pack
 Restored on 2026-11-19 after the planned uses were recorded in `docs/PURPOSE.md`: `symfony/serializer` for the JSON that carries dynamic data to the frontend, `symfony/uid` for entity values that identify related rows before the database assigns the auto-generated key, and `symfony/ux-router` so JavaScript reads routes from the router instead of data attributes rendered by controllers.
 
 Kept: `symfony/http-client` runs the compromised password check, `symfony/process` runs the Sass build, and scheduler, messenger, and doctrine-messenger support the scheduled maintenance feature. Messenger defines only the `sync` transport. The `doctrine://` lines in `config/packages/messenger.yaml` and `MESSENGER_TRANSPORT_DSN` in `.env` stay as placeholders until background jobs need a transport.
+
+Removal from 2026-11-21: `symfony/uid` is uninstalled.
+
+Evidence: no code used it since the restore, and the recorded planned uses do not need it. Deferred references can use slug columns, such as a scenario dataset naming records before they exist, and a dataset loader can resolve relations between its own rows at insert time, so the stored rows never depend on a client-generated UUID or ULID.
+
+Consequence: `composer.json` and `composer.lock` no longer contain the package, and the entity identifiers row in `docs/PURPOSE.md` records the slug approach instead. `symfony/ux-router` and `symfony/ux-translator` remain the only restored packages without a consumer; the routes dump stays empty until a JavaScript feature names its first route, and the same review rule applies at the next pass.
 
 The remaining UX packages match the target features: autocomplete for search, dropzone for uploads, icons and twig components for the interface, leaflet maps for the annotated map, pagination for admin lists, and translator for translations.
 
