@@ -27,13 +27,17 @@ Replace both defaults before deployment. The current values are placeholders.
 
 ## Login audit retention
 
-`app.login_audit_retention_days` in `config/services.yaml` (90 by default) is the age at which a login audit row becomes removable. The scheduled cleanup and the manual trigger on `/admin/maintenance/cleanup` both remove the rows past that age. Lowering the value removes rows sooner; raising it keeps more history.
+`app.login_audit_retention_days` in `config/services.yaml` (90 by default) is the age at which a login audit row becomes removable. The scheduled cleanup and the manual trigger on `/admin/maintenance/cleanup` both remove the rows past that age. Lowering the value removes rows sooner; raising it keeps more history. The generated reference page at `/reference/login-audit-retention` cites this parameter, so the page shows the current value after a container rebuild.
 
 ## Map image pool
 
 `app.map_image_dir` in `config/services.yaml` points at `public/uploads/maps/`, the pool of map background images. The admin upload at `/admin/maps/images` stores files there under random names, and an operator can place pre-existing images there directly; the map form and the maintenance uploads page list both the same way. The upload accepts 2 MB PNG, JPEG, WebP, or GIF images, matching the php.ini `upload_max_filesize` of the platform; larger images take the pre-existing path. An image used by a map cannot be removed from the maintenance pages.
 
 `UX_MAP_DSN` selects the map renderer; `leaflet://default` renders the public map display through `ux_map` and the `image_map_controller.js` decoration. See `docs/DECISIONS.md` for the image-plane adaptation.
+
+## Shared uploads
+
+`app.shared_image_dir` and `app.shared_text_dir` in `config/services.yaml` point at `public/uploads/shared/images/` and `public/uploads/shared/text/`. The members-only section at `/shared` accepts a 2 MB PNG, JPEG, WebP, GIF, or text/plain upload; the storage decides the category from the sniffed content, stores the file under a random hex name with the sniffed extension, and serves it directly from the public tree. The maintenance uploads page lists both kinds and removes a file together with its row. See `docs/DECISIONS.md` for the section, record, and serving choices.
 
 ## Translations
 

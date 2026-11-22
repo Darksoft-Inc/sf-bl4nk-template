@@ -138,6 +138,12 @@ Evidence: the avatar lands on the profile page as the proof of concept. `AvatarF
 
 Consequence: the shared-image and shared-text categories wait for their features and architecture choices, such as where the file records live and whether storage moves behind an abstraction. Image processing stays undecided. The plain-text category validates the content as text, since archives, word processor documents, and PDFs are out of scope. The profile shows the avatar capped by the `app.avatar_display_max` parameter, 96 pixels per side by default: the browser scales the image down, the upload itself is not rejected for its pixel size.
 
+Decision from 2026-11-22: the shared categories are built: a members-only section at `/shared`, one typed record per file, served from `public/uploads/shared/`.
+
+Evidence: `SharedController` guards the section with `#[IsGranted('ROLE_USER')]` at the class level, the first non-admin section restricted to members; the three answers recorded as open on 2026-11-21 are: one entity, `SharedUpload`, holds both categories through the `SharedUploadType` enum (image, text), so one list, one pagination, and one upload flow exist, and the type drives the validation and the display; the files are stored in the public tree, `public/uploads/shared/images/` and `public/uploads/shared/text/`, served directly the way avatars and map images are; and the write path follows the avatar pattern, `SharedUploadStorage::store()`, rather than a new abstraction. `SharedUploadFormType` accepts a 2 MB PNG, JPEG, WebP, GIF, or text/plain upload, checked by content sniffing; `store()` decides the category from the sniffed extension, not from the original name, so a PNG named "notes.txt" is an image, and plain text always lands under a `.txt` name, so a served file is always `text/plain`. The owner deletes a file from the detail page behind the `delete-shared` token, and the ownership check runs before the token check: another member never reaches it. The two kinds, `SharedImageUploadKind` and `SharedTextUploadKind`, list and remove the same files from the maintenance pages, taking the row with the file; the kind contract also covers a stored file whose row is gone.
+
+Consequence: an upload whose owner account was deleted keeps its file and row with a null owner: the relation is `ON DELETE SET NULL`, and no identifier snapshot is kept, unlike the login audit, because a shared file is member content, not a security record, and the email of a deleted account has no reason to outlive the account. Such a file is removed from the maintenance pages only. Image processing stays out: the detail page lets the browser cap the display size, the choice the avatar made. Shared files are user content, not authored base data, so `SharedUpload` carries no dataset slug and the importable types stay six.
+
 ## Upload management
 
 Decision from 2026-11-21: each upload category is managed separately through one contract, and the admin maintenance section lists and removes files of every kind.
@@ -212,6 +218,20 @@ Evidence: `docs/PURPOSE.md` requires a public list and a detail page. The write 
 
 Consequence: `Announcement` holds title, content, and `publishedAt`, which is set once in the constructor. The author field and the publish form land with the admin functions item. The migration was hand-written while the development database was unreachable and ran against the development PostgreSQL database on 2026-11-21; the test schema comes from the entity metadata.
 
+Update from 2026-11-22: the content renders through markdown, see the Markdown rendering section; the `nl2br` rendering is gone.
+
+## Markdown rendering
+
+Decision from 2026-11-22: member-authored text renders through `league/commonmark`, and the announcement detail is the first consumer.
+
+Evidence: `App\Text\MarkdownRenderer` wraps the Github-flavored converter, whose defaults are unsafe for member content, verified on the installed 2.10: `html_input` defaults to `HtmlFilter::ALLOW`, which passes raw HTML through, and `allow_unsafe_links` defaults to `true`, which passes a `javascript:` target through. The renderer sets the two policies itself: `HtmlFilter::ESCAPE` and `allow_unsafe_links => false`. ESCAPE beats STRIP on measured behavior: STRIP removes an inline tag but leaks its inner text into visible output, and a line that opens an HTML block, such as a pasted `<script>` at the start of a line, swallows the whole line silently; ESCAPE shows every character as visible literal text and never loses content. With `allow_unsafe_links` false, a `javascript:` link renders as `<a>link</a>` without an href, and a `data:` image loses its src.
+
+`App\Text\MarkdownExtension` exposes the renderer as the Twig filter `app_markdown`, declared `is_safe(['html'])`: the filter result is the only raw HTML the templates emit, and the renderer's output is what makes it safe. `twig/markdown-extra` stays uninstalled: its adapters run a converter the application does not configure, and the two policies must be the application's own. The package footprint is closed: composer added `league/commonmark` with `league/config` and its `nette`/`dflydev` dependencies and changed no installed version (no upgrade, no downgrade), and the package ships no JavaScript, so `importmap.php` gains no entry.
+
+The admin side keeps a plain textarea with monospace styling and a help line naming the syntax: no editor, no WYSIWYG, the writer sees the markdown and the public page sees the rendering. The development demo announcement carries a markdown sample, applied through `app:dataset:load --update`.
+
+Consequence: the rendering is a service any future page can call, and the filter works in any template: a member-restricted journal or any other use a derived application invents needs no new wiring. Nothing is stored rendered: the markdown stays the source of truth in the row, so re-rendering follows a converter upgrade with no migration. Raw HTML appears as literal text, so a pasted `<script>` shows as characters on the page and executes nowhere.
+
 ## Content-heavy pages
 
 Decision from 2026-11-19: how a page with long prose gets its text.
@@ -285,6 +305,24 @@ Decision from 2026-11-22: the loader parses once and writes in the order the cyc
 Evidence: the dimensioning target of 2,000 to 40,000 rows made the second parse and the pending-list ordering cost more complexity than the memory they saved. The write phase already held each file's complete parsed records, and the measured single-file peak proved that holding the whole corpus at once was the worst case, so the second pass bought no headroom at the ceiling. The parse now builds the records themselves, the reference validation returns the write order from the same Kahn pass that rejects the cycles, and `DatasetIndexEntry` with the pending-list machinery is gone. Measured after the change, the same one-file corpus: the test database peaks at 136 MB in 5.5 s against 173 MB in 7.2 s before, and the prod PostgreSQL load under the 256M cap peaks at 132 MB in 50 s against 167 MB in 48 s before. The batching, the one-transaction rule, the external reference resolution, the removals, and the purge keep their behavior; the loader and command integration suites pass unchanged, including the batch size of 1, the dry run, and every error file.
 
 Consequence: memory holds the parsed records of the whole load for the duration of the write phase. The dimensioning ceiling bounds that at the measured 132 to 136 MB, and the floor does not feel it.
+
+## Generated reference pages
+
+Decision from 2026-11-22: the generated pages are declared on the services they document, collected into a registry at build time, and served from `/reference`.
+
+Evidence: a service declares a page with the `#[Reference]` attribute: a slug, a title, a summary, an optional group, a list of `ReferenceDetail` entries (a label, a text) rendered as a `<dl>`, and a list of related slugs rendered as links. `ReferenceCompilerPass`, registered in `Kernel::build()`, walks the container definitions, reads the attribute of every loadable class, and hands the pages to `ReferenceRegistry` as a plain array shape, because a compiled container cannot carry objects as arguments; the registry rebuilds the page objects from it. The metadata lives on services only: a class nothing instantiates has no page.
+
+The validation fails the build naming the page: a slug outside `Reference::SLUG_PATTERN`, a slug another page already carries, an empty title or summary, a detail that is not a `ReferenceDetail` or has an empty side, a related slug no page carries, and a `%parameter%` the container does not define. The slug rule takes lowercase letters and digits in segments separated by hyphens or dots. A class that fails to load is skipped: it carries no readable metadata, and this project ships without optional packages that some vendor classes reference, as the security bridge class that names a removed expression-language interface shows.
+
+Two channels keep the cited values true. A text may concatenate a class constant inside the attribute argument itself, a native constant expression PHP resolves at instantiation, and a text may cite a container parameter wrapped in `%...%`, which the pass resolves and refuses to leak when the value still holds a placeholder, such as an env() indirection. Constants change with the code and parameters change with services.yaml, and the container rebuilds exactly when either changes.
+
+The slug dot convention: "files.upload" and "files.storage" are valid names for pages of one theme. The registry keeps a slug opaque, no hierarchy is deduced and no link follows from a prefix, grouping on the index is the job of the `group` field.
+
+The routes stay separate from `/docs`: `/docs/{page}` would capture "reference" as a page name, and the two families differ in source (edited templates against service metadata) and in controller. The show route requirement is `Reference::SLUG_REQUIREMENT`, the pattern minus its anchors, kept beside `SLUG_PATTERN` so the validation and the route cannot drift.
+
+The text of a page is metadata, not a catalog key: every string goes through `trans`, and a literal renders as itself when no catalog entry exists, so a derived app writes plain text and translates later by adding catalog entries under the same literal. The chrome around the pages (the index title, the related heading, the back link) uses catalog keys as usual. The `Reference` attribute is repeatable on purpose: a duplicated declaration fails the build with a message naming the class, instead of an engine crash at `newInstance()` or a silent first-declaration win.
+
+Consequence: adding a page is one attribute on a service, and the rebuild validates it. Nothing lands in the database, so the feature ships no migration and no dataset type: the code is the source. The first pages document the starter's own services: `login-audit-retention` on `LoginAuditRetention`, whose retention window cites `%app.login_audit_retention_days%`, and `shared-files` on `SharedUploadStorage`, whose size limit cites `MAX_SIZE`, the constant the upload form enforces too.
 
 ## Rate limiting
 
