@@ -21,6 +21,19 @@ final class DocumentationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertPageTitleContains('Welcome');
         self::assertSelectorTextContains('main h1', 'Welcome');
+
+        // The navbar links the documentation pages.
+        self::assertSelectorExists('.navbar a[href="/docs/welcome"]');
+    }
+
+    public function testTermsPageRendersItsPlaceholder(): void
+    {
+        $this->client->request('GET', '/docs/terms');
+
+        self::assertResponseIsSuccessful();
+        self::assertPageTitleContains('Terms');
+        self::assertSelectorTextContains('main h1', 'Terms');
+        self::assertSelectorTextContains('.alert-warning', 'This page is a placeholder.');
     }
 
     public function testUnknownPageReturns404(): void

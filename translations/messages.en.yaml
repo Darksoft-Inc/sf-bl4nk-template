@@ -208,6 +208,9 @@ app:
             delete: Delete
             view_public: 'Open the public page'
             parameters: 'Map parameters'
+            route_types: 'Route types'
+            points: Points
+            routes: Routes
             image: 'Background image'
             image_none: 'No image'
             image_help: 'Choose an image from the pool. Upload new images or see the pool on the map images page.'
@@ -271,12 +274,17 @@ app:
     avatar:
         save: 'Save the avatar'
     form:
-        agree_terms: 'Agree terms'
+        agree_terms: 'I agree to the <a href="%terms_url%">terms</a>'
         new_password: 'New password'
         repeat_password: 'Repeat Password'
         password:
             show: 'Show password'
             hide: 'Hide password'
+    dropzone:
+        placeholder: 'Drag and drop or browse'
+        remove: Remove
+        file_type_not_accepted: 'File type not accepted: %files%'
+        too_many_files: 'Too many files, not added: %files%'
     reset_password:
         request_help: 'Enter your email address, and we will send you a link to reset your password.'
         send_email: 'Send password reset email'
