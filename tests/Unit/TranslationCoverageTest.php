@@ -69,6 +69,69 @@ final class TranslationCoverageTest extends TestCase
     }
 
     /**
+     * The framework and the actions cite actions-domain keys as quoted
+     * literals; a key the catalog misses renders as the raw key on the
+     * page. The related slugs of the Reference declarations match the
+     * scan too, so the declared slugs leave the result.
+     */
+    public function testCitedActionKeysExistInTheActionsCatalog(): void
+    {
+        $slugs = self::declaredSlugs();
+
+        self::assertSame([], array_values(array_filter(
+            self::missingKeys(
+                self::catalogKeys('actions'),
+                ["'(?<key>(?:actions|demo)(?:\.[a-z0-9_-]+)+)'"],
+                [...self::files('src/Action'), ...self::files('src/Controller'), ...self::files('templates')],
+            ),
+            static fn (string $missing): bool => !\in_array(substr($missing, 0, (int) strpos($missing, ' in ')), $slugs, true),
+        )));
+    }
+
+    /**
+     * Every action carries its catalog block under its slug: the
+     * templates render the title, the summary, the description, and
+     * the help by composing the slug, and the run flash composes the
+     * success key, so a missing key hides from a literal scan.
+     */
+    public function testEveryActionCarriesItsCatalogBlock(): void
+    {
+        $keys = self::catalogKeys('actions');
+        $missing = [];
+
+        foreach (self::declaredSlugs() as $slug) {
+            foreach (['title', 'summary', 'description', 'help', 'flash.success'] as $part) {
+                $key = $slug.'.'.$part;
+
+                if (!isset($keys[$key])) {
+                    $missing[] = $key;
+                }
+            }
+        }
+
+        self::assertSame([], $missing);
+    }
+
+    /**
+     * @return list<string> the slugs of the declared actions
+     */
+    private static function declaredSlugs(): array
+    {
+        $slugs = [];
+
+        foreach (self::files('src/Action') as $file) {
+            if (!str_contains(self::read($file), '#[Action')) {
+                continue;
+            }
+
+            preg_match_all("/slug: '(?<slug>[^']+)'/", self::read($file), $matches);
+            $slugs = [...$slugs, ...array_unique($matches['slug'])];
+        }
+
+        return array_values(array_unique($slugs));
+    }
+
+    /**
      * @param array<string, true> $keys
      * @param list<string>        $patterns each with a named "key" group
      * @param list<\SplFileInfo>  $files

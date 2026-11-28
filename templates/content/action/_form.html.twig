@@ -1,0 +1,42 @@
+{# The popup fragment: rendered for the initial popup and re-rendered by
+   the preview endpoint on every field change. The form action targets
+   the run route, which redirects back to the page the popup opened
+   from. A refused action renders its reason instead of the form. #}
+{% if entry.refusal %}
+    <div class="alert alert-warning mb-0" role="alert">
+        {{ entry.refusal.reason|trans(entry.refusal.parameters, 'actions') }}
+    </div>
+{% else %}
+    {% set route_params = {slug: entry.definition.slug, return: returnTo} %}
+    {% if entry.subjectId %}
+        {% set route_params = route_params|merge({subject: entry.subjectId}) %}
+    {% endif %}
+
+    {{ form_start(entry.form, {action: path('app_action_run', route_params)}) }}
+        <p>{{ (entry.definition.slug ~ '.description')|trans({}, 'actions') }}</p>
+
+        {% for name, child in entry.form.children %}
+            {% if name != '_token' %}
+                {{ form_row(child) }}
+            {% endif %}
+        {% endfor %}
+
+        <div class="card bg-body-tertiary mb-3">
+            <div class="card-body">
+                <h2 class="h6 mb-1">{{ 'actions.preview'|trans({}, 'actions') }}</h2>
+                <p class="mb-0">{{ entry.preview }}</p>
+            </div>
+        </div>
+
+        {% if entry.unit %}
+            <p class="mb-3 small text-body-secondary">
+                {{ 'actions.cost.line'|trans({'%cost%': entry.unit|trans({'%count%': entry.cost}, 'actions')}, 'actions') }}
+                {% if entry.balance is not null %}
+                    {{ 'actions.balance.line'|trans({'%balance%': entry.unit|trans({'%count%': entry.balance}, 'actions')}, 'actions') }}
+                {% endif %}
+            </p>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">{{ 'actions.run'|trans({}, 'actions') }}</button>
+    {{ form_end(entry.form) }}
+{% endif %}

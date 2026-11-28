@@ -60,6 +60,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 45, nullable: true)]
     private ?string $lastIp = null;
 
+    /**
+     * The demo points balance the demo cost source charges. The column
+     * is example data for the action framework: a derived application
+     * replaces the cost source and this balance with its own economy.
+     */
+    #[ORM\Column(options: ['default' => 100])]
+    private int $points = 100;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -193,6 +201,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDatasetSlug(?string $datasetSlug): static
     {
         $this->datasetSlug = $datasetSlug;
+
+        return $this;
+    }
+
+    public function getPoints(): int
+    {
+        return $this->points;
+    }
+
+    public function adjustPoints(int $delta): static
+    {
+        $this->points += $delta;
 
         return $this;
     }

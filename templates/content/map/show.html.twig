@@ -64,6 +64,13 @@
             }) }}
         </div>
 
+        {% if actionEntries is not empty %}
+            <h2 class="mt-4 h5">{{ 'app.actions.on_map'|trans }}</h2>
+            <div class="list-group">
+                {{ include('content/action/_list.html.twig', {entries: actionEntries, returnTo: path('app_map_show', {id: map.id})}, false) }}
+            </div>
+        {% endif %}
+
         <div class="mt-4">
             <a class="btn btn-secondary" href="{{ path('app_map_index') }}">
                 {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}

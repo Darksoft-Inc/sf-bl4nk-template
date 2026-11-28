@@ -41,13 +41,14 @@ Replace both defaults before deployment. The current values are placeholders.
 
 ## Translations
 
-`framework.enabled_locales` is set to `['en']` in `config/packages/framework.yaml`, and `en` is the default locale. Three catalogs live in `translations/`:
+`framework.enabled_locales` is set to `['en']` in `config/packages/framework.yaml`, and `en` is the default locale. Four catalogs live in `translations/`:
 
 - `messages.en.yaml` covers page titles, navigation, form labels, the other flash messages, and the generic email greeting and signature. Templates render these keys through the `trans` filter, and the form theme translates label keys through the `messages` domain.
 - `validators.en.yaml` covers the entity and form constraint messages. The validator translates them through the `validators` domain.
 - `security.en.yaml` covers the authentication flow: `app.verified_email_required`, the key `VerifiedUserChecker` throws, the login texts, the password reset texts, the verification and reset emails, and the flashes that report a verified email or a changed password. The login template and the authentication templates translate these keys through the `security` domain.
+- `actions.en.yaml` covers the action framework: the shared chrome, every refusal reason, and one block per action under its slug (title, summary, description, help, and success flash). Templates and controllers translate these keys through the `actions` domain.
 
-Email subjects are set inside the email templates through `email.setSubject()`. Adding a locale means copying the three catalogs and enabling the locale in `framework.enabled_locales`. For pages with long prose, follow the content-heavy pages policy in `docs/DECISIONS.md`: prose comes from per-locale templates or from a dataset, not from the catalogs.
+Email subjects are set inside the email templates through `email.setSubject()`. Adding a locale means copying the four catalogs and enabling the locale in `framework.enabled_locales`. For pages with long prose, follow the content-heavy pages policy in `docs/DECISIONS.md`: prose comes from per-locale templates or from a dataset, not from the catalogs.
 
 ## Dataset values
 
@@ -55,7 +56,7 @@ Email subjects are set inside the email templates through `email.setSubject()`. 
 
 ## Security and signed URLs
 
-`config/packages/security.yaml` defines a user provider and a `form_login` authenticator on the `main` firewall. The routes are `app_login` and `app_logout`. `App\Security\VerifiedUserChecker` requires a verified email address before login. Successful login and logout redirect to `app_index`. The profile route uses `#[IsGranted('ROLE_USER')]`. The `access_control` list guards `/admin` with `ROLE_ADMIN`, the base staff role. The `role_hierarchy` gives each section its role: `ROLE_PUBLISHER` for announcements, `ROLE_CARTOGRAPHER` for maps, `ROLE_SUPERVISOR` for the login audit, `ROLE_MAINTAINER` for maintenance, and `ROLE_SUPER_ADMIN` for the user section; `ROLE_CONTRIBUTOR` is a member role that opens the shared upload form.
+`config/packages/security.yaml` defines a user provider and a `form_login` authenticator on the `main` firewall. The routes are `app_login` and `app_logout`. `App\Security\VerifiedUserChecker` requires a verified email address before login. Successful login and logout redirect to `app_index`. The profile route uses `#[IsGranted('ROLE_USER')]`. The `access_control` list guards `/admin` with `ROLE_ADMIN`, the base staff role. The `role_hierarchy` gives each section its role: `ROLE_PUBLISHER` for announcements, `ROLE_CARTOGRAPHER` for maps, `ROLE_SUPERVISOR` for the login audit and the action runs, `ROLE_MAINTAINER` for maintenance, and `ROLE_SUPER_ADMIN` for the user section; `ROLE_CONTRIBUTOR` is a member role that opens the shared upload form.
 
 The firewall enables persistent sessions with `remember_me`: the cookie lives 7 days, is signed with `%kernel.secret%` (`APP_SECRET`, see the production item in `TODO.md`), and is only sent when the login form's `_remember_me` checkbox is checked. `LoginAuditSubscriber` records every login and every persistent-session restore; see `docs/DECISIONS.md`.
 
@@ -72,6 +73,8 @@ Each limiter counts attempts, not outcomes. On the reset request route, the rese
 The token step of the reset flow carries no limiter: `GET /reset-password/reset/{token}` and the change form POST are gated by possession of a valid token, which is single-use, lives one hour (`lifetime`, default 3600), and whose selector and hashed token are not guessable. A request without a valid token costs one lookup and changes nothing.
 
 The limiter state lives in the `cache.rate_limiter` pool, a child of `cache.app`, so the state follows the `cache.app` backend: the filesystem by default, Redis when `cache.app` points at it. Clearing the cache resets the counters, which is safe: they refill as traffic comes back. Change the values in `config/packages/rate_limiter.yaml` to tune the limits; the numbers apply to every environment.
+
+The fourth limiter, `action_execution`, serves the action runs: 10 runs per hour per user and per action, consumed by the runner with the key `<user id>:<action slug>`. A rejected run answers with a flash refusal in the same request, not a 429, because the run endpoint redirects back to the page the popup opened from.
 
 ## Symfony version
 

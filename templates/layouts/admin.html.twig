@@ -7,6 +7,7 @@
         announcements: admin_route starts with 'app_admin_announcement',
         maps: admin_route starts with 'app_admin_map',
         login_audit: admin_route starts with 'app_admin_login_audit',
+        action_runs: admin_route starts with 'app_admin_action_run',
         maintenance: admin_route starts with 'app_admin_maintenance',
     } %}
     <nav class="nav nav-pills gap-2 mb-4" aria-label="{{ 'app.admin.navigation.section'|trans }}">
@@ -21,6 +22,7 @@
         {% endif %}
         {% if is_granted('ROLE_SUPERVISOR') %}
             <a class="nav-link{{ admin_active.login_audit ? ' active' }}" href="{{ path('app_admin_login_audit_index') }}"{% if admin_active.login_audit %} aria-current="page"{% endif %}>{{ 'app.admin.navigation.login_audit'|trans }}</a>
+            <a class="nav-link{{ admin_active.action_runs ? ' active' }}" href="{{ path('app_admin_action_run_index') }}"{% if admin_active.action_runs %} aria-current="page"{% endif %}>{{ 'app.admin.navigation.action_runs'|trans }}</a>
         {% endif %}
         {% if is_granted('ROLE_MAINTAINER') %}
             <a class="nav-link{{ admin_active.maintenance ? ' active' }}" href="{{ path('app_admin_maintenance_uploads') }}"{% if admin_active.maintenance %} aria-current="page"{% endif %}>{{ 'app.admin.navigation.maintenance'|trans }}</a>

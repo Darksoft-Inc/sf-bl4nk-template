@@ -4,6 +4,7 @@
     maps: nav_route starts with 'app_map',
     documentation: nav_route starts with 'app_documentation',
     shared: nav_route starts with 'app_shared',
+    actions: nav_route starts with 'app_action',
     admin: nav_route starts with 'app_admin',
     profile: nav_route == 'app_profile',
     login: nav_route == 'app_login',
@@ -45,6 +46,12 @@
                         <a class="nav-link d-inline-flex align-items-center{{ nav_active.shared ? ' active' }}" href="{{ path('app_shared_index') }}"{% if nav_active.shared %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:images', {class: 'me-1'}) }}
                             {{ 'app.navigation.shared'|trans }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.actions ? ' active' }}" href="{{ path('app_action_index') }}"{% if nav_active.actions %} aria-current="page"{% endif %}>
+                            {{ ux_icon('bi:lightning-charge', {class: 'me-1'}) }}
+                            {{ 'app.navigation.actions'|trans }}
                         </a>
                     </li>
                 {% endif %}

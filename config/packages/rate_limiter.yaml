@@ -19,3 +19,10 @@ rate_limiter:
             policy: fixed_window
             limit: 5
             interval: '1 hour'
+        # One run of an action per user and action: the runner consumes
+        # with the key "<user id>:<action slug>". A page view does not
+        # consume, only the run POST does.
+        action_execution:
+            policy: fixed_window
+            limit: 10
+            interval: '1 hour'

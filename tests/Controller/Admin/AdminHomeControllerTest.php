@@ -61,6 +61,7 @@ final class AdminHomeControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="/admin/maintenance/uploads"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/users"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/login-audit"]'));
+        self::assertCount(0, $crawler->filter('a[href="/admin/action-runs"]'));
     }
 
     public function testSuperAdminSeesEverySection(): void
@@ -74,6 +75,7 @@ final class AdminHomeControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="/admin/announcements"]'));
         self::assertCount(1, $crawler->filter('a[href="/admin/maps"]'));
         self::assertCount(1, $crawler->filter('a[href="/admin/login-audit"]'));
+        self::assertCount(1, $crawler->filter('a[href="/admin/action-runs"]'));
         self::assertCount(1, $crawler->filter('a[href="/admin/maintenance/uploads"]'));
     }
 
