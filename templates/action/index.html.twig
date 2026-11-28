@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'app.page.actions'|trans }}{% endblock %}
+
+{% block body %}
+    <main>
+        <h1>{{ 'app.page.actions'|trans }}</h1>
+        <p class="text-body-secondary">{{ 'app.actions.intro'|trans }}</p>
+
+        <div class="list-group mb-4">
+            {{ include('action/_list.html.twig', {entries: entries, returnTo: path('app_action_index')}, false) }}
+        </div>
+    </main>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'layouts/admin.html.twig' %}
+
+{% block title %}{{ 'app.admin.page.action_runs'|trans }}{% endblock %}
+
+{% block admin_body %}
+    <h1>{{ 'app.admin.page.action_runs'|trans }}</h1>
+
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'app.account.email'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.action'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.subject'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.cost'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.input'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.result'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.ran_at'|trans }}</th>
+                <th scope="col">{{ 'app.admin.runs.callback'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for run in pagination %}
+                <tr class="action-run-row">
+                    <td>{{ run.user ? run.user.email : '—' }}</td>
+                    <td><span class="badge text-bg-secondary">{{ run.action }}</span></td>
+                    <td>{{ run.subjectId ?? '—' }}</td>
+                    <td>{{ run.cost }}</td>
+                    <td class="text-body-secondary">
+                        {% if run.input|length > 40 %}
+                            <span title="{{ run.input }}">{{ run.input|slice(0, 40) }}…</span>
+                        {% else %}
+                            {{ run.input }}
+                        {% endif %}
+                    </td>
+                    <td>{{ run.result }}</td>
+                    <td>{{ run.ranAt|format_datetime('medium', 'short') }}</td>
+                    <td>{{ run.callbackProcessedAt ? '✓' : '—' }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">{{ 'app.admin.runs.none'|trans }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {{ ux_pagination(pagination) }}
+{% endblock %}

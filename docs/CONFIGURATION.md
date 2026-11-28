@@ -73,6 +73,8 @@ The token step of the reset flow carries no limiter: `GET /reset-password/reset/
 
 The limiter state lives in the `cache.rate_limiter` pool, a child of `cache.app`, so the state follows the `cache.app` backend: the filesystem by default, Redis when `cache.app` points at it. Clearing the cache resets the counters, which is safe: they refill as traffic comes back. Change the values in `config/packages/rate_limiter.yaml` to tune the limits; the numbers apply to every environment.
 
+The fourth limiter, `action_execution`, serves the action runs: 10 runs per hour per user and per action, consumed by the runner with the key `<user id>:<action slug>`. A rejected run answers with a flash refusal in the same request, not a 429, because the run endpoint redirects back to the page the popup opened from.
+
 ## Symfony version
 
 `composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. The installed runtime is Symfony 8.2.0.

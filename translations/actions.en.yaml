@@ -1,0 +1,62 @@
+# Texts of the action framework, in its own translation domain.
+#
+# The texts of one action live under its slug: <slug>.title, .summary,
+# .description, .help, .preview, .flash.success, and the form field
+# keys under <slug>.field. The actions.* keys are the shared chrome and
+# the refusal reasons the framework produces itself.
+
+actions:
+    preview: Preview
+    run: 'Run the action'
+    unavailable: 'Not available'
+    needs_subject: 'This action runs on one record: open it from the page of that record.'
+    rate_limited: 'Too many attempts. Wait a moment and try again.'
+    recursion_refused: 'A callback may not run an action.'
+    form_invalid: 'The submitted values are invalid. Open the action again.'
+    flash:
+        failure: 'The action failed: %result%.'
+    cost:
+        line: 'Cost: %cost%.'
+        insufficient: 'The balance is too low: this action costs %cost%.'
+    balance:
+        line: 'Your balance: %balance%.'
+    unit:
+        points: '{0}No points|{1}%count% point|[2,Inf[%count% points'
+    rule:
+        map-has-points: 'The map needs at least one point before a survey can run.'
+
+demo:
+    ping:
+        title: 'Demo ping'
+        summary: 'The smallest action: send one short message for one point.'
+        description: 'The ping action exists to prove the contract: a member with points to spend sends a short message, and the run log records it. A derived application replaces this action with its own.'
+        help: 'The message lands in the action run log, nothing else happens.'
+        preview: 'Records a ping with the message "%message%".'
+        flash:
+            success: '%result%'
+        field:
+            message: Message
+    map-survey:
+        title: 'Demo map survey'
+        summary: 'Record one survey note on this map. The cost varies with the map points and the depth.'
+        description: 'A member records a survey note on one map. The cost is the base cost plus one point per map point, and a thorough survey costs more than a quick one. The shared rule map-has-points refuses the survey on a map without points.'
+        help: 'The note lands in the action run log. The callback of this action marks the run as processed, which proves the callback step of the framework.'
+        preview: 'Records a %depth% survey note on "%map%": %note%.'
+        flash:
+            success: '%result%'
+        field:
+            note: 'Survey note'
+            depth: Depth
+        depth:
+            quick: Quick
+            thorough: Thorough
+    system-check:
+        title: 'Demo system check'
+        summary: 'An admin-only action that is free: it records one check and nothing else.'
+        description: 'The system check proves the role filter of discovery: only an admin sees it on the action page, because the member role refuses nothing here, the role does. It is also the free path: no cost source charges it.'
+        help: 'The check scope lands in the action run log, nothing else happens.'
+        preview: 'Records a system check of the scope "%scope%".'
+        flash:
+            success: '%result%'
+        field:
+            scope: 'Check scope'

@@ -78,14 +78,29 @@ final class TranslatedPagesTest extends WebTestCase
             }
         }
 
-        $this->assertPagesTranslateFully(['/reference', '/reference/login-audit-retention', '/reference/shared-files'], $allowed);
+        $this->assertPagesTranslateFully([
+            '/reference',
+            '/reference/login-audit-retention',
+            '/reference/shared-files',
+            '/reference/demo.ping',
+            '/reference/demo.map-survey',
+        ], $allowed);
     }
 
     public function testMemberPagesTranslateFully(): void
     {
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $map = new Map('Guard world', new \DateTimeImmutable('now'));
+        $em->persist($map);
+        $em->persist(new \App\Entity\MapPoint($map, 'Gate', 10.0, 20.0));
+        $em->flush();
+
         $this->client->loginUser($this->createUser('member@example.com'));
 
-        $this->assertPagesTranslateFully(['/profile', '/shared', '/shared/new']);
+        // The map page renders the attached action popup, and the point
+        // keeps the survey action enabled, so its form and its choice
+        // labels translate at render time.
+        $this->assertPagesTranslateFully(['/profile', '/shared', '/shared/new', '/actions', '/maps/'.$map->getId()]);
     }
 
     public function testAdminPagesTranslateFully(): void
@@ -105,6 +120,7 @@ final class TranslatedPagesTest extends WebTestCase
             '/admin/maps/images',
             '/admin/maps/'.$map->getId().'/edit',
             '/admin/login-audit',
+            '/admin/action-runs',
             '/admin/maintenance/uploads',
             '/admin/maintenance/cleanup',
         ]);

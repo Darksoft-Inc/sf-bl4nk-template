@@ -20,6 +20,7 @@ trait ResetDatabase
         $entityManager->createQuery('DELETE FROM App\Entity\LoginAudit a')->execute();
         $entityManager->createQuery('DELETE FROM App\Entity\SharedUpload s')->execute();
         $entityManager->createQuery('DELETE FROM App\Entity\MaintenanceRun r')->execute();
+        $entityManager->createQuery('DELETE FROM App\Entity\ActionRun r')->execute();
         $entityManager->createQuery('DELETE FROM App\Entity\MapPoint p')->execute();
         $entityManager->createQuery('DELETE FROM App\Entity\MapRoute r')->execute();
         $entityManager->createQuery('DELETE FROM App\Entity\MapRouteType t')->execute();

@@ -1,0 +1,31 @@
+{%- props
+    ## App\Action\ActionEntry The action with its display state: the definition, the form, the refusal.
+    entry,
+    ## string The local path the run redirects back to.
+    returnTo
+-%}
+{%- set modal_id = 'action-modal-' ~ entry.definition.slug|replace({'.': '-'}) -%}
+{%- set route_params = {slug: entry.definition.slug, return: returnTo} -%}
+{%- if entry.subjectId -%}
+    {%- set route_params = route_params|merge({subject: entry.subjectId}) -%}
+{%- endif -%}
+<twig:Modal id="{{ modal_id }}">
+    <twig:Modal:Header closeLabel="{{ 'app.actions.close'|trans }}">
+        <twig:Modal:Title tag="h2">
+            {{ ux_icon(entry.definition.icon, {class: 'me-1'}) }}
+            {{ (entry.definition.slug ~ '.title')|trans({}, 'actions') }}
+        </twig:Modal:Title>
+    </twig:Modal:Header>
+    <twig:Modal:Body>
+        <div data-controller="action-form"
+             data-action="input->action-form#refresh change->action-form#refresh"
+             data-action-form-preview-url-value="{{ path('app_action_preview', route_params) }}">
+            <div data-action-form-target="fragment">
+                {{ include('action/_form.html.twig', {entry: entry, returnTo: returnTo}) }}
+            </div>
+        </div>
+    </twig:Modal:Body>
+    <twig:Modal:Footer>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'app.actions.close'|trans }}</button>
+    </twig:Modal:Footer>
+</twig:Modal>

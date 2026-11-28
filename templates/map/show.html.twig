@@ -68,5 +68,12 @@
             {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}
             {{ 'app.map.back'|trans }}
         </a>
+
+        {% if actionEntries is not empty %}
+            <h2 class="mt-4 h5">{{ 'app.actions.on_map'|trans }}</h2>
+            <div class="list-group">
+                {{ include('action/_list.html.twig', {entries: actionEntries, returnTo: path('app_map_show', {id: map.id})}, false) }}
+            </div>
+        {% endif %}
     </main>
 {% endblock %}

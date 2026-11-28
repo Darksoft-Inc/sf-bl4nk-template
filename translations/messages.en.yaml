@@ -12,6 +12,7 @@ app:
         maps: Maps
         shared: 'Shared files'
         reference: Reference
+        actions: Actions
     navigation:
         start: Start
         login: Log in
@@ -24,7 +25,12 @@ app:
         maps: Maps
         shared: 'Shared files'
         admin: Admin
+        actions: Actions
         toggle: 'Toggle navigation'
+    actions:
+        intro: 'The actions this account can run. A grayed action shows why it cannot run right now.'
+        on_map: 'Actions on this map'
+        close: Close
     account:
         email: Email
         password: Password
@@ -126,6 +132,7 @@ app:
             announcements: Announcements
             maps: Maps
             login_audit: 'Login audit'
+            action_runs: 'Action runs'
             maintenance: Maintenance
         page:
             users: Users
@@ -134,6 +141,7 @@ app:
             uploads: Uploads
             login_audit: 'Login audit'
             cleanup: 'Login audit cleanup'
+            action_runs: 'Action runs'
         maintenance:
             navigation:
                 section: 'Maintenance pages'
@@ -176,6 +184,15 @@ app:
             search:
                 label: 'Search by IP address'
                 help: 'Without wildcards, the pattern matches any IP containing it. With "%" or "_" it is used as a LIKE pattern, for example "192.168.%" matches every IP starting with 192.168.'
+        runs:
+            action: Action
+            subject: Subject
+            cost: Cost
+            input: Input
+            result: Result
+            ran_at: 'Ran at'
+            callback: Callback
+            none: 'No action has run yet.'
         cleanup:
             login_audit:
                 title: 'Login audit records'
