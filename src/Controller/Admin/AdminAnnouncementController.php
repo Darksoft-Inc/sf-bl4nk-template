@@ -18,7 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Pagination\PaginatorInterface;
 
 #[Route('/admin/announcements')]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_PUBLISHER')]
 final class AdminAnnouncementController extends AbstractController
 {
     #[Route('', name: 'app_admin_announcement_index')]

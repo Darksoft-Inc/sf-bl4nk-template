@@ -55,6 +55,15 @@ final class AdminMapControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testPublisherCannotManageMaps(): void
+    {
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
+
+        $this->client->request('GET', '/admin/maps');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testIndexListsTheMaps(): void
     {
         $map = new Map('A known world', new \DateTimeImmutable('now'));
@@ -80,6 +89,7 @@ final class AdminMapControllerTest extends WebTestCase
 
             $this->client->request('GET', '/admin/maps/new');
             self::assertResponseIsSuccessful();
+            self::assertSelectorExists('a.btn-secondary[href="/admin/maps"]');
 
             $this->client->submitForm('Save', [
                 'map_form[name]' => 'A known world',
@@ -161,6 +171,7 @@ final class AdminMapControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/maps/'.$map->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps"]');
         self::assertNotNull($crawler->filter('#map_form_minZoom')->attr('required'));
 
         // The section headers translate: their keys once missed from the
@@ -205,6 +216,8 @@ final class AdminMapControllerTest extends WebTestCase
 
             $this->client->request('GET', '/admin/maps/'.$map->getId().'/edit');
             self::assertResponseIsSuccessful();
+            self::assertSelectorExists('form#map-form');
+            self::assertSelectorExists('.sticky-top button.btn-primary[form="map-form"]');
 
             $this->client->submitForm('Save', [
                 'map_form[name]' => 'A renamed world',
@@ -355,7 +368,7 @@ final class AdminMapControllerTest extends WebTestCase
         $this->em->flush();
 
         try {
-            $this->client->loginUser($this->createUser('admin@example.com', true));
+            $this->client->loginUser($this->createUser('admin@example.com', false, ['ROLE_MAINTAINER']));
 
             $crawler = $this->client->request('GET', '/admin/maintenance/uploads');
             self::assertResponseIsSuccessful();
@@ -395,7 +408,7 @@ final class AdminMapControllerTest extends WebTestCase
         $filename = $this->writeImageFixture('unused');
 
         try {
-            $this->client->loginUser($this->createUser('admin@example.com', true));
+            $this->client->loginUser($this->createUser('admin@example.com', false, ['ROLE_MAINTAINER']));
 
             $crawler = $this->client->request('GET', '/admin/maintenance/uploads');
 
@@ -470,12 +483,15 @@ final class AdminMapControllerTest extends WebTestCase
         }
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_CARTOGRAPHER'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

@@ -47,6 +47,15 @@ final class AdminMaintenanceCleanupControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testPublisherCannotRunTheCleanup(): void
+    {
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
+
+        $this->client->request('GET', '/admin/maintenance/cleanup');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testPageCountsTheExpiredRows(): void
     {
         $user = $this->createUser('counted@example.com', false);
@@ -145,12 +154,15 @@ final class AdminMaintenanceCleanupControllerTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_MAINTAINER'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

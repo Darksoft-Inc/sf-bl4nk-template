@@ -33,10 +33,12 @@ Messenger, Scheduler, RateLimiter, Workflow... Usually there is one, and
 
 ## Running the app
 
-- If `compose.yaml` runs services (database, mailer...), run commands through
-  the Symfony CLI: `symfony console ...`, `symfony php bin/phpunit`. The CLI
-  exposes the env vars of the running containers, and `bin/console` alone
-  doesn't see them. `symfony serve -d` starts a web server.
+- If `compose.yaml` runs services (database, mailer...), run dev commands
+  through the Symfony CLI: `symfony console ...`. The CLI exposes the env
+  vars of the running containers, and `bin/console` alone doesn't see them.
+  `symfony serve -d` starts a web server.
+- Run PHPUnit with plain `php bin/phpunit`: the test suite uses SQLite, and
+  the Symfony CLI injects the container PostgreSQL URL.
 - There's no need to clear the cache in dev: the kernel rebuilds what changed.
 - When something fails, read `var/log/dev.log` and the profiler (`/_profiler`
   lists the last requests) before changing code.

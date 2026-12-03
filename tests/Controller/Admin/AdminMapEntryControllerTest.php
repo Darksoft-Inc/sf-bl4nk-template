@@ -57,6 +57,16 @@ final class AdminMapEntryControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testPublisherCannotEditMapEntries(): void
+    {
+        $map = $this->createMap('A guarded world');
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
+
+        $this->client->request('GET', '/admin/maps/'.$map->getId().'/points/new');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testPointNewCreatesAPointWithSymbols(): void
     {
         $map = $this->createMap('A known world');
@@ -227,6 +237,7 @@ final class AdminMapEntryControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/maps/'.$map->getId().'/route-types/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps/'.$map->getId().'/edit"]');
 
         $this->client->submitForm('Save', [
             'map_route_type_form[name]' => 'Trade road',
@@ -242,6 +253,7 @@ final class AdminMapEntryControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/maps/route-types/'.$type->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps/'.$map->getId().'/edit"]');
 
         $this->client->submitForm('Save', [
             'map_route_type_form[name]' => 'Old trade road',
@@ -604,12 +616,15 @@ final class AdminMapEntryControllerTest extends WebTestCase
         return $map;
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_CARTOGRAPHER'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

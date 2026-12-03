@@ -9,7 +9,7 @@ users:
     admin:
         email: admin@example.com
         password: 'ChangeMeAdmin!'
-        roles: [ROLE_ADMIN]
+        roles: [ROLE_SUPER_ADMIN]
         isVerified: true
 
     member:

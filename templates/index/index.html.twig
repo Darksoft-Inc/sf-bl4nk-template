@@ -12,7 +12,7 @@
         {% if app.user %}
             <li><a href="{{ path('app_profile') }}">{{ 'app.navigation.profile'|trans }}</a></li>
             {# PostLink directly, for the same reason as the navbar logout link. #}
-            <li><twig:PostLink href="{{ logout_path() }}" csrfTokenId="logout">{{ 'app.navigation.logout'|trans }}</twig:PostLink></li>
+            <li><twig:PostLink href="{{ logout_path() }}" csrfTokenId="logout" class="btn btn-link p-0 align-baseline">{{ 'app.navigation.logout'|trans }}</twig:PostLink></li>
         {% else %}
             <li><a href="{{ path('app_login') }}">{{ 'app.navigation.login'|trans }}</a></li>
             <li><a href="{{ path('app_register') }}">{{ 'app.navigation.register'|trans }}</a></li>

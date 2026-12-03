@@ -18,7 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Pagination\PaginatorInterface;
 
 #[Route('/admin/users')]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_SUPER_ADMIN')]
 final class AdminUserController extends AbstractController
 {
     public function __construct(private readonly FormFactoryInterface $formFactory)
@@ -78,7 +78,7 @@ final class AdminUserController extends AbstractController
             $roles = $form->get('roles')->getData();
             \assert(\is_array($roles));
 
-            if ($this->isCurrentUser($user) && !\in_array('ROLE_ADMIN', $roles, true)) {
+            if ($this->isCurrentUser($user) && !\in_array('ROLE_SUPER_ADMIN', $roles, true)) {
                 // The form wrote the submitted roles into the managed user,
                 // so it is reloaded before the list renders it again.
                 $entityManager->refresh($user);

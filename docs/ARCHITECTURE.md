@@ -27,12 +27,13 @@ This page describes the current application, not a target design. `TODO.md` list
 | `app_reference_index` | `/reference` | Lists the generated reference pages, grouped. |
 | `app_reference_show` | `/reference/{slug}` | Shows one generated reference page. Unknown slugs return 404. |
 | `app_documentation_show` | `/docs/{page}` | Renders a documentation page. Unknown pages return 404. |
-| `app_admin_user_index` | `/admin/users` | Paginated user list, only for admins. |
+| `app_admin_index` | `/admin` | Admin landing page. The shared admin layout shows the sections the current roles open. |
+| `app_admin_user_index` | `/admin/users` | Paginated user list. |
 | `app_admin_user_edit` | `/admin/users/{id}/edit` | Saves the user modal form. |
-| `app_admin_announcement_index` | `/admin/announcements` | Paginated announcement list, only for admins. |
+| `app_admin_announcement_index` | `/admin/announcements` | Paginated announcement list. |
 | `app_admin_announcement_new` | `/admin/announcements/new` | Creates an announcement. |
 | `app_admin_announcement_edit` | `/admin/announcements/{id}/edit` | Edits an announcement. |
-| `app_admin_map_index` | `/admin/maps` | Paginated map list, only for admins. |
+| `app_admin_map_index` | `/admin/maps` | Paginated map list. |
 | `app_admin_map_new` | `/admin/maps/new` | Creates a map with its parameters. |
 | `app_admin_map_edit` | `/admin/maps/{id}/edit` | Edits the map parameters and lists its entries. |
 | `app_admin_map_delete` | `/admin/maps/{id}/delete` | Removes a map and its entries. |
@@ -47,35 +48,39 @@ This page describes the current application, not a target design. `TODO.md` list
 | `app_admin_map_route_new` | `/admin/maps/{mapId}/routes/new` | Creates a route on a map. |
 | `app_admin_map_route_edit` | `/admin/maps/routes/{id}/edit` | Edits a route. |
 | `app_admin_map_route_delete` | `/admin/maps/routes/{id}/delete` | Removes a route. |
-| `app_admin_maintenance_uploads` | `/admin/maintenance/uploads` | Lists the uploads of every kind, only for admins. |
+| `app_admin_maintenance_uploads` | `/admin/maintenance/uploads` | Lists the uploads of every kind. |
 | `app_admin_maintenance_upload_remove` | `/admin/maintenance/uploads/{kind}/{filename}/remove` | Removes an upload and clears the field that references it. |
-| `app_admin_login_audit_index` | `/admin/login-audit` | Paginated login audit list with an IP pattern search, only for admins. |
-| `app_admin_maintenance_cleanup` | `/admin/maintenance/cleanup` | Shows the login audit retention state and the recorded runs, only for admins. |
+| `app_admin_login_audit_index` | `/admin/login-audit` | Paginated login audit list with an IP pattern search. |
+| `app_admin_maintenance_cleanup` | `/admin/maintenance/cleanup` | Shows the login audit retention state and the recorded runs. |
 | `app_admin_maintenance_cleanup_run` | `/admin/maintenance/cleanup/run` | Runs the login audit cleanup by hand. |
 
-Profiler and UX routes exist in development. They are not part of the product surface.
+`/admin` requires `ROLE_ADMIN`. Each section adds its role: `ROLE_PUBLISHER` for announcements, `ROLE_CARTOGRAPHER` for maps, `ROLE_SUPERVISOR` for the login audit, `ROLE_MAINTAINER` for maintenance, and `ROLE_SUPER_ADMIN` for users. The full hierarchy is in `config/packages/security.yaml` and `docs/CONFIGURATION.md`.
+
+The profiler routes exist in development. The autocomplete bundle route `/autocomplete/{alias}` exists in every environment and serves the search fields; it is not a page of its own.
 
 ## Controllers
 
-- `IndexController` renders the neutral start page.
-- `AnnouncementController` lists announcements and shows one announcement.
-- `MapController` lists the maps and builds the public display of one map through `App\Map\UxMapBuilder`.
-- `SharedController` lists, shows, uploads, and removes the files the members share with each other. The section is the first one restricted to members only, and only the uploader deletes a file.
-- `ReferenceController` lists the generated reference pages and shows one. Every page comes from the `Reference` attribute of a service, collected and validated at build time, so the controller only resolves slugs.
-- `DocumentationController` renders a documentation page from a per-locale template, falling back to the default locale.
-- `App\Controller\Admin\AdminUserController` lists the users page by page and saves the modal edit form that changes the email, the verified state, and the admin role. The list column shows each account's roles without `ROLE_USER`, which every account holds, and without the `ROLE_` prefix; the edit form works with the full role names.
-- `App\Controller\Admin\AdminAnnouncementController` lists, creates, and edits announcements. The author of a new announcement is the signed-in admin.
-- `App\Controller\Admin\AdminMapController` lists the maps, saves the map parameters, manages the map image pool with its upload form, and removes maps.
-- `App\Controller\Admin\AdminMapPointController` creates, edits, and removes the points of a map.
-- `App\Controller\Admin\AdminMapRouteTypeController` creates, edits, and removes the route types of a map; a removal takes the routes of the type with it.
-- `App\Controller\Admin\AdminMapRouteController` creates, edits, and removes the routes of a map.
-- `App\Controller\Admin\AdminMaintenanceController` lists the uploads of every registered kind and removes them on request; a removal refused because a map uses the file reports a flash error.
-- `App\Controller\Admin\AdminLoginAuditController` lists the login audit rows page by page and filters them by an IP pattern.
-- `App\Controller\Admin\AdminMaintenanceCleanupController` shows the login audit cleanup state and dispatches the cleanup message by hand.
-- `RegistrationController` creates users, sends verification email, and verifies email links. The register action limits POST submissions and the verify action limits every request through the `#[RateLimit]` attribute.
-- `ResetPasswordController` handles reset requests, reset confirmation, token validation, and password changes. The reset request action limits POST submissions through the `#[RateLimit]` attribute.
-- `SecurityController` displays the login form and declares the logout route.
-- `ProfileController` shows account details, changes the signed-in user's password, and replaces the avatar through `App\Uploads\AvatarStorage`: a validated upload saved under a random name, after deleting the previous file.
+- Controllers sit in `App\Controller\Content`, `App\Controller\Account`, and `App\Controller\Admin` to mirror the template folders; `IndexController` and `HealthController` stay at the root. The admin areas with several controllers have their own subfolder: `Map` and `Maintenance`.
+- `App\Controller\IndexController` renders the neutral start page.
+- `App\Controller\Content\AnnouncementController` lists announcements and shows one announcement.
+- `App\Controller\Content\MapController` lists the maps and builds the public display of one map through `App\Map\UxMapBuilder`.
+- `App\Controller\Content\SharedController` lists and shows the files the members share with each other. Contributors upload them, every member reads them, and only the uploader deletes a file. The section is the first one restricted to members only.
+- `App\Controller\Content\ReferenceController` lists the generated reference pages and shows one. Every page comes from the `Reference` attribute of a service, collected and validated at build time, so the controller only resolves slugs.
+- `App\Controller\Content\DocumentationController` renders a documentation page from a per-locale template, falling back to the default locale.
+- `App\Controller\Admin\AdminHomeController` renders the `/admin` landing page. The shared admin layout shows only the sections the current roles open.
+- `App\Controller\Admin\AdminUserController` lists the users page by page and saves the modal edit form that changes the email, the verified state, and the roles. It requires `ROLE_SUPER_ADMIN`. The list column shows each account's roles without `ROLE_USER`, which every account holds, and without the `ROLE_` prefix; the edit form works with the full role names.
+- `App\Controller\Admin\AdminAnnouncementController` lists, creates, and edits announcements. It requires `ROLE_PUBLISHER`, and the author of a new announcement is the signed-in publisher.
+- `App\Controller\Admin\Map\MapController` lists the maps, saves the map parameters, manages the map image pool with its upload form, and removes maps. The map controllers require `ROLE_CARTOGRAPHER`.
+- `App\Controller\Admin\Map\MapPointController` creates, edits, and removes the points of a map.
+- `App\Controller\Admin\Map\MapRouteTypeController` creates, edits, and removes the route types of a map; a removal takes the routes of the type with it.
+- `App\Controller\Admin\Map\MapRouteController` creates, edits, and removes the routes of a map.
+- `App\Controller\Admin\Maintenance\UploadsController` lists the uploads of every registered kind and removes them on request; a removal refused because a map uses the file reports a flash error. The maintenance controllers require `ROLE_MAINTAINER`.
+- `App\Controller\Admin\AdminLoginAuditController` lists the login audit rows page by page and filters them by an IP pattern. It requires `ROLE_SUPERVISOR`.
+- `App\Controller\Admin\Maintenance\CleanupController` shows the login audit cleanup state and dispatches the cleanup message by hand.
+- `App\Controller\Account\RegistrationController` creates users, sends verification email, and verifies email links. The register action limits POST submissions and the verify action limits every request through the `#[RateLimit]` attribute.
+- `App\Controller\Account\ResetPasswordController` handles reset requests, reset confirmation, token validation, and password changes. The reset request action limits POST submissions through the `#[RateLimit]` attribute.
+- `App\Controller\Account\SecurityController` displays the login form and declares the logout route.
+- `App\Controller\Account\ProfileController` shows account details, changes the signed-in user's password, and replaces the avatar through `App\Uploads\AvatarStorage`: a validated upload saved under a random name, after deleting the previous file.
 
 ## Entities
 
@@ -92,16 +97,16 @@ Profiler and UX routes exist in development. They are not part of the product su
 
 ## Forms
 
-The form types live in `App\Form\` grouped by area: `Account`, `Announcement`, `Field`, `Map`, `Support`, and `User`. The map text parsers `RoutePoints` and `Symbols` live in `App\Map` with `UxMapBuilder`.
+The form types live in `App\Form\` grouped by area: `Account`, `Announcement`, `Field`, `Map`, `Shared`, `Support`, and `User`. The map text parsers `RoutePoints` and `Symbols` live in `App\Map` with `UxMapBuilder`.
 
 - `RegistrationFormType` collects email, password, and terms acceptance. It maps the password to a non-mapped `plainPassword` field. The terms label renders as HTML and links to the placeholder terms page at `/docs/terms` through a router-generated URL.
 - `ResetPasswordRequestFormType` collects the email address.
 - `ChangePasswordFormType` collects a repeated new password. The profile page and password reset flow both use it.
 - `PasswordConstraints` supplies the shared password rules for both forms.
-- `AdminUserFormType` edits the email and the verified state, and offers the assignable roles in a multi select. `ROLE_ADMIN` is the only assignable role today; new roles extend `AdminUserFormType::assignableRoles()`. An admin cannot remove the own admin role: the controller rejects the change, reloads the user, and reports it with a flash.
+- `AdminUserFormType` edits the email and the verified state, and offers the assignable roles in a multi select. `AdminUserFormType::assignableRoles()` lists the roles a super admin can grant, without `ROLE_USER`, which every account holds. A super admin cannot remove the own super admin role: the controller rejects the change, reloads the user, and reports it with a flash.
 - `AnnouncementFormType` edits the title, the publication date, and the content.
 - `AnnouncementAutocompleteField` marks an entity autocomplete over `Announcement`, searching the title and the content, served by the bundle at `/autocomplete/announcement_autocomplete_field`. `AnnouncementSearchType` wraps it in a GET form without CSRF, because a search changes nothing.
-- `AdminUserAutocompleteField` is the admin counterpart over `User`, searching the email, with the `ROLE_ADMIN` guard set on the field itself. `AdminUserSearchType` and `AdminAnnouncementSearchType` wrap the fields in GET forms; the announcement form reuses the public autocompleter, whose results are public data.
+- `AdminUserAutocompleteField` is the admin counterpart over `User`, searching the email, with the `ROLE_SUPER_ADMIN` guard set on the field itself. `AdminUserSearchType` and `AdminAnnouncementSearchType` wrap the fields in GET forms; the announcement form reuses the public autocompleter, whose results are public data.
 - `AvatarFormType` collects the avatar upload through the `ux-dropzone` control, with content-sniffed image validation.
 - `SharedUploadFormType` collects one shared upload through the `ux-dropzone` control: a 2 MB PNG, JPEG, WebP, GIF, or text/plain file, checked by content sniffing. The storage decides the category from the sniffed content, not from the original name.
 - `LoginAuditSearchType` wraps one IP text field in a GET form without CSRF, because a search changes nothing.
@@ -144,6 +149,18 @@ Registration and password reset use the same password rules. In the `dev` enviro
 - Each importable entity is a dataset type in `App\Dataset\Type\`, registered through the `app.dataset_type` tag the way the upload kinds register: `UserDatasetType`, `AnnouncementDatasetType`, `MapDatasetType`, `MapPointDatasetType`, `MapRouteTypeDatasetType`, and `MapRouteDatasetType`. A type declares its section name, its fields, and the fields a new record must carry; the loader checks the record shape, and the type validates the values it knows: the user type hashes the plain `password` field, the point type validates symbol names by rendering them the way the point form does, the map type requires `imageWidth` and `imageHeight` together and `maxZoom` at or above `minZoom`, and the route type requires at least two vertices inside the map space.
 - The six entities store their dataset key in the unique, nullable `dataset_slug` column. `datasets/dev/` ships the development seed, an admin and a member account, one announcement, and one demo map with a point, a route type, and a route; `datasets/prod/` is git-ignored and holds its own workflow in `datasets/prod/README.md`. The design choices are in `docs/DECISIONS.md`.
 
+### Extending the dataset import
+
+Adding a new importable table is the normal extension path and does not require changes to `DatasetLoader`. The usual work is:
+
+1. Add or update the Doctrine entity and its migration/schema. An importable entity needs a unique, nullable `datasetSlug` column and the matching getter/setter, because the loader uses that key for collisions, reference resolution, updates, and removals.
+2. Add one class in `src/Dataset/Type/` that implements `DatasetTypeInterface` and carries `#[AutoconfigureTag('app.dataset_type')]`. Declare the section name, the entity class, the allowed fields, and the required fields for a new record. Keep type-specific validation in that class (`DatasetRecord` provides typed accessors and `DatasetResolver` resolves `@type.slug` references).
+3. Add YAML records under `datasets/` and cover the case with an integration test and a fixture.
+
+The loader core is intentionally generic but dense (`src/Dataset/DatasetLoader.php`). Prefer adding or adjusting a dataset type over changing the loader. If the loader must change, add or update an integration test in `tests/Integration/DatasetLoaderTest.php` first.
+
+Not every table belongs in the dataset import. User-created runtime content can stay outside it; for example `SharedUpload` has no `datasetSlug` and no dataset type. For removal entries, remember that `remove: true` is applied only in `--update` mode, and a removal is refused when rows outside the dataset still reference the target.
+
 ## Generated reference pages
 
 - `App\Reference\Reference` is the attribute a service declares: a slug, a title, a summary, an optional group, a list of `ReferenceDetail` entries, and a list of related slugs. `ReferenceDetail` holds one labeled fact (a label, a text). The slug rule lives in `Reference::SLUG_PATTERN` and `Reference::SLUG_REQUIREMENT`, the same pattern for the validation and the route.
@@ -154,25 +171,22 @@ Registration and password reset use the same password rules. In the `dev` enviro
 
 - `templates/base.html.twig` loads the importmap, the JavaScript entrypoint, the `Navbar` component, the `FlashMessages` component, and the content container. The root element carries `lang="{{ app.request.locale }}"` and `data-bs-theme="dark"`.
 - `templates/components/` holds the anonymous Twig components: `Navbar` renders the navigation with the links to the announcements, the maps, the documentation, and, for members, the shared section, plus the account links on the right. `FlashMessages` renders every flash type as a Bootstrap alert with an icon, a dismiss button, and, for the successes, an automatic close after 5 seconds with a countdown bar, `PostLink` submits a link as a POST form with a CSRF token, `Modal` with its `Header`, `Title`, `Body`, and `Footer` sub-components renders the admin dialogs, and `MaintenanceNav` renders the maintenance sub-navigation. `PostLink` and `Modal` come from the UX Toolkit recipes, and the flash alerts use its `closeable` Stimulus controller. The toolkit's `LogoutLink` recipe is not in use: it forwards its label through a `block()` expression, which the escaper marks unsafe, so a label holding an icon printed as visible text. The three logout links call `PostLink` directly with `logout_path()` and the `logout` CSRF token id, the same pattern the toolkit's own `button` recipe uses for labels with inline content.
-- `templates/announcement/` holds the announcement list and detail pages. `templates/documentation/` holds the documentation pages, named `{page}.{locale}.html.twig`: the route `/docs/{page}` tries the current locale first, then the default locale, and a page or a locale variant is added by dropping the template file. `terms.en.html.twig` is the placeholder terms page the registration checkbox links to. `templates/map/` holds the public map list and the map display page with its filter panel. `templates/shared/` holds the members' shared files pages: the paginated list, the upload form, and the detail page that renders the image or the text. `templates/reference/` holds the two generic templates of the generated pages: the grouped index and the detail page. `templates/index/`, `templates/profile/`, `templates/registration/`, `templates/reset_password/`, and `templates/security/` contain the page and email templates.
+- `templates/content/` groups the public content: `announcement/` holds the announcement list and detail pages; `documentation/` holds the documentation pages, named `{page}.{locale}.html.twig` (the route `/docs/{page}` tries the current locale first, then the default locale, so a page or a locale variant is added by dropping the template file; `terms.en.html.twig` is the placeholder terms page the registration checkbox links to); `map/` holds the map list and the map display page with its filter panel; `reference/` holds the two generic templates of the generated pages, the grouped index and the detail page; `shared/` holds the members' shared files pages: the paginated list, the upload form, and the detail page that renders the image or the text. `templates/account/` groups the account pages and emails under `account/security/`, `account/registration/`, `account/reset_password/`, and `account/profile/`. `templates/index/` holds the landing page.
 - `templates/layouts/admin.html.twig` extends the base template with the admin section navigation. The pages under `templates/admin/` extend it and fill the `admin_body` block. `templates/admin/map/` holds the map pages and the point, route type, and route form pages.
 - `templates/admin/login_audit/` holds the audit list. `templates/admin/maintenance/` holds the maintenance pages, which share the `MaintenanceNav` sub-navigation from `templates/components/`.
 - `templates/form/fields.html.twig` holds the password field form theme.
 - `config/packages/ux_pagination.yaml` selects the Bootstrap theme of `symfony/ux-pagination`; both admin lists paginate through it.
-- `translations/` holds the app catalogs: `messages.en.yaml` for pages, form labels, flash messages, and emails, `validators.en.yaml` for constraint messages, and `security.en.yaml` for the login error from `VerifiedUserChecker`. Templates and controllers render translation keys, not literal text. The generated reference pages are the exception: their metadata is plain text that renders as itself, so adding a catalog entry under the same text is optional. The three dropzone forms pass `app.dropzone.*` keys for the widget's four labels, and the map image choice passes `choice_translation_domain: false` so file names are not translated.
+- `translations/` holds the app catalogs: `messages.en.yaml` for pages, form labels, and the remaining flash and email texts, `validators.en.yaml` for constraint messages, and `security.en.yaml` for the authentication flow, from the `VerifiedUserChecker` login error to the password reset, verification, and email texts. Templates and controllers render translation keys, not literal text. The generated reference pages are the exception: their metadata is plain text that renders as itself, so adding a catalog entry under the same text is optional. The three dropzone forms pass `app.dropzone.*` keys for the widget's four labels, and the map image choice passes `choice_translation_domain: false` so file names are not translated.
 
 ## Icons
 
 `ux-icons` renders the icons inline through the `ux_icon()` Twig function. The icons used by the templates are locked into `assets/icons/` with `php bin/console ux:icons:lock`, which scans the templates and imports each icon from iconify. The locked files are committed, so pages and tests render without a network connection. A new icon in a template needs the same command run once.
 
-## Frontend routes and translations
+## Frontend assets
 
-The JavaScript baseline keeps `symfony/ux-router` and `symfony/ux-translator`, recorded in `docs/PURPOSE.md`. Their recipes wrote one entry file, one configuration file, and one dump directory per package:
+`importmap.php` maps Bootstrap, Leaflet, TomSelect, the Stimulus loader, and the UX controllers. `assets/app.js` loads the Stimulus bootstrap, the Sass entrypoint, and the Bootstrap JavaScript. `assets/controllers.json` registers the UX autocomplete, dropzone, and Leaflet controllers, and `assets/controllers/` holds the app controllers: `image_map_controller.js`, `closeable`, `csrf_protection`, and `password_visibility`.
 
-- `assets/router.js` builds the client-side router from the routes dumped into `var/routes/index.js` and exports `path` and `url`, so a controller resolves a route by name instead of reading its URL from a data attribute rendered by a template. `config/packages/ux_router.yaml` exposes route names by pattern, and the pattern list is empty today, so the dump holds no route: naming a pattern and warming the cache fills the dump.
-- `assets/translator.js` builds the client-side translator from the messages dumped into `var/translations/index.js` and exports `trans`. `config/packages/ux_translator.yaml` sets the dump directory.
-
-Both dumps regenerate at cache warmup, and `importmap.php` maps `@symfony/ux-router` and `@symfony/ux-translator` to the vendor controllers. No page imports the two entry files yet: the base template loads only the `app` entry, so the packages wait for their first consumer, the state recorded in `docs/DECISIONS.md`.
+There is no JavaScript router or client-side translator: templates render URLs and translated texts on the server.
 
 ## Data storage
 
@@ -186,6 +200,6 @@ Development uses PostgreSQL through `DATABASE_URL`. Tests use SQLite through `.e
 
 Successful registration, email verification, login, and password change redirect to `app_index`. Logout also redirects to `app_index`. Password changes on the profile page redirect to `app_profile`.
 
-`ProfileController` uses `#[IsGranted('ROLE_USER')]`, so anonymous visitors are sent to the login page. The `access_control` list guards `/admin` with `ROLE_ADMIN`, and the admin controllers repeat the check with `#[IsGranted('ROLE_ADMIN')]`. Admins hold `['ROLE_ADMIN']` in the roles field; `ROLE_USER` comes from the entity for everyone, so no role hierarchy is configured. The navbar shows the admin link only to admins.
+`ProfileController` uses `#[IsGranted('ROLE_USER')]`, so anonymous visitors are sent to the login page. The `access_control` list guards `/admin` with `ROLE_ADMIN`, and every admin controller repeats the check with its own role. `config/packages/security.yaml` declares the hierarchy: `ROLE_ADMIN` is the base staff role; `ROLE_PUBLISHER`, `ROLE_CARTOGRAPHER`, and `ROLE_SUPERVISOR` inherit it for announcements, maps, and the login audit; `ROLE_MAINTAINER` adds `ROLE_CONTRIBUTOR` to the publisher and cartographer roles for the maintenance pages; and `ROLE_SUPER_ADMIN` adds the supervisor role and opens the user section. `ROLE_CONTRIBUTOR` stays a member role and opens the shared upload form without entering `/admin`. The admin layout and the navbar hide the sections the current account cannot open.
 
 The public auth routes rate-limit by client IP: the firewall throttles the login form through `login_throttling`, and the register, verification, and reset request actions carry the `#[RateLimit]` attribute, which consumes before the action runs and answers 429 with a `Retry-After` header once the per-IP bucket is empty. The limiters and their values live in `config/packages/rate_limiter.yaml`; see `docs/DECISIONS.md` for the choices and `docs/CONFIGURATION.md` for the values.

@@ -26,7 +26,7 @@ final class FlashMessagesTest extends WebTestCase
         $user = new User();
         $user->setEmail('flash-admin@example.com');
         $user->setIsVerified(true);
-        $user->setRoles(['ROLE_ADMIN']);
+        $user->setRoles(['ROLE_MAINTAINER']);
         $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, 'password'));
         $entityManager->persist($user);
         $entityManager->flush();

@@ -24,7 +24,7 @@ final class AdminUserAutocompleteField extends AbstractType
             'placeholder' => 'app.admin.user.search.placeholder',
             // The endpoint lives under the bundle's flat /autocomplete
             // namespace, so the role guard is set on the field itself.
-            'security' => 'ROLE_ADMIN',
+            'security' => 'ROLE_SUPER_ADMIN',
         ]);
     }
 

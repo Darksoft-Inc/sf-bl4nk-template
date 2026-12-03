@@ -24,7 +24,15 @@ final class AdminUserFormType extends AbstractType
      */
     public static function assignableRoles(): array
     {
-        return ['app.admin.user.administrator' => 'ROLE_ADMIN'];
+        return [
+            'app.admin.user.contributor' => 'ROLE_CONTRIBUTOR',
+            'app.admin.user.administrator' => 'ROLE_ADMIN',
+            'app.admin.user.publisher' => 'ROLE_PUBLISHER',
+            'app.admin.user.cartographer' => 'ROLE_CARTOGRAPHER',
+            'app.admin.user.supervisor' => 'ROLE_SUPERVISOR',
+            'app.admin.user.maintainer' => 'ROLE_MAINTAINER',
+            'app.admin.user.superadmin' => 'ROLE_SUPER_ADMIN',
+        ];
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void

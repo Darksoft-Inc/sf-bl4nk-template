@@ -35,6 +35,7 @@ final class LoginFormType extends AbstractType
             ])
             ->add('_remember_me', CheckboxType::class, [
                 'label' => 'app.login.remember_me',
+                'translation_domain' => 'security',
                 'mapped' => false,
                 'required' => false,
             ])

@@ -73,11 +73,32 @@ final class SharedControllerTest extends WebTestCase
         self::assertSelectorTextContains('.shared-empty', 'No files shared yet.');
     }
 
+    public function testPlainMembersCanReadButNotUpload(): void
+    {
+        $user = $this->createUser('shared-reader@example.com', true);
+        $this->client->loginUser($user);
+
+        $upload = $this->storeTextUpload($user);
+        $storedPath = $this->textDir.'/'.$upload->getFilename();
+
+        try {
+            $crawler = $this->client->request('GET', '/shared');
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('tr.shared-row'));
+            self::assertCount(0, $crawler->filter('a[href="/shared/new"]'));
+
+            $this->client->request('GET', '/shared/new');
+            self::assertResponseStatusCodeSame(403);
+        } finally {
+            $this->removeStoredFile($storedPath);
+        }
+    }
+
     public function testAMemberSharesATextFile(): void
     {
         self::mockTime('2026-11-22 10:00:00');
 
-        $user = $this->createUser('shared-text@example.com', true);
+        $user = $this->createUser('shared-text@example.com', true, ['ROLE_CONTRIBUTOR']);
         $this->client->loginUser($user);
 
         $token = $this->uploadToken();
@@ -119,7 +140,7 @@ final class SharedControllerTest extends WebTestCase
 
     public function testAMemberSharesAnImage(): void
     {
-        $user = $this->createUser('shared-image@example.com', true);
+        $user = $this->createUser('shared-image@example.com', true, ['ROLE_CONTRIBUTOR']);
         $this->client->loginUser($user);
 
         $token = $this->uploadToken();
@@ -159,7 +180,7 @@ final class SharedControllerTest extends WebTestCase
 
     public function testTheSniffedContentDecidesTheCategory(): void
     {
-        $this->client->loginUser($this->createUser('shared-sniff@example.com', true));
+        $this->client->loginUser($this->createUser('shared-sniff@example.com', true, ['ROLE_CONTRIBUTOR']));
 
         // PNG bytes under a .txt name: the content makes it an image,
         // the original name stays display data.
@@ -192,7 +213,7 @@ final class SharedControllerTest extends WebTestCase
 
     public function testUnsupportedContentIsRejected(): void
     {
-        $this->client->loginUser($this->createUser('shared-binary@example.com', true));
+        $this->client->loginUser($this->createUser('shared-binary@example.com', true, ['ROLE_CONTRIBUTOR']));
 
         $token = $this->uploadToken();
         $binPath = tempnam(sys_get_temp_dir(), 'shared-fixture').'.bin';
@@ -215,7 +236,7 @@ final class SharedControllerTest extends WebTestCase
 
     public function testTheListOrdersNewestFirst(): void
     {
-        $this->client->loginUser($this->createUser('shared-order@example.com', true));
+        $this->client->loginUser($this->createUser('shared-order@example.com', true, ['ROLE_CONTRIBUTOR']));
 
         $firstPath = tempnam(sys_get_temp_dir(), 'shared-fixture').'.txt';
         $secondPath = tempnam(sys_get_temp_dir(), 'shared-fixture').'.txt';
@@ -375,6 +396,7 @@ final class SharedControllerTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/shared/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/shared"]');
 
         $token = $crawler->filter('#shared_upload_form__token')->attr('value');
         self::assertIsString($token);
@@ -437,11 +459,15 @@ final class SharedControllerTest extends WebTestCase
         }
     }
 
-    private function createUser(string $email, bool $verified): User
+    /**
+     * @param list<string> $roles
+     */
+    private function createUser(string $email, bool $verified, array $roles = []): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified($verified)
+            ->setRoles($roles)
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

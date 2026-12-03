@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'app.page.check_email'|trans }}{% endblock %}
+
+{% block body %}
+    <p>
+        {{ 'app.reset_password.check_email.sent'|trans({}, 'security') }}
+        {{ 'app.reset_password.check_email.expires'|trans({'%expires%': resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle')}, 'security') }}
+    </p>
+    <p>{{ 'app.reset_password.check_email.not_received'|trans({}, 'security') }} <a href="{{ path('app_forgot_password_request') }}">{{ 'app.reset_password.check_email.try_again'|trans({}, 'security') }}</a>.</p>
+{% endblock %}

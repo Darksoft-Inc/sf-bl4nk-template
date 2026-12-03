@@ -48,6 +48,15 @@ final class AdminUserControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testOtherStaffRolesCannotManageUsers(): void
+    {
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
+
+        $this->client->request('GET', '/admin/users');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testAdminSeesUsers(): void
     {
         $this->createUser('target@example.com', false);
@@ -60,14 +69,14 @@ final class AdminUserControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'target@example.com');
 
         self::assertGreaterThan(0, $crawler->filter('select[multiple]')->count());
-        self::assertGreaterThan(0, $crawler->filter('option[value="ROLE_ADMIN"][selected]')->count());
+        self::assertGreaterThan(0, $crawler->filter('option[value="ROLE_SUPER_ADMIN"][selected]')->count());
 
         // The roles column lists the account's real roles without the
         // ROLE_ prefix and without ROLE_USER; the edit form keeps the
         // full role names.
         self::assertSame('Roles', $crawler->filter('th')->eq(2)->text());
         self::assertCount(1, $crawler->filter('td.user-roles .badge'));
-        self::assertSame('ADMIN', trim($crawler->filter('td.user-roles .badge')->eq(0)->text()));
+        self::assertSame('SUPER_ADMIN', trim($crawler->filter('td.user-roles .badge')->eq(0)->text()));
         self::assertSame('—', trim($crawler->filter('tr.user-row:contains("target@example.com") td.user-roles')->text()));
     }
 
@@ -120,7 +129,7 @@ final class AdminUserControllerTest extends WebTestCase
         self::assertContains('ROLE_ADMIN', $updated->getRoles());
     }
 
-    public function testAdminCannotRemoveOwnAdminRole(): void
+    public function testSuperAdminCannotRemoveOwnSuperAdminRole(): void
     {
         $admin = $this->createUser('admin@example.com', true);
         $this->client->loginUser($admin);
@@ -142,14 +151,14 @@ final class AdminUserControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/admin/users');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'You cannot remove your own admin role.');
+        self::assertSelectorTextContains('.alert-danger', 'You cannot remove your own super admin role.');
 
         $updated = $this->em->find(User::class, $admin->getId());
         self::assertInstanceOf(User::class, $updated);
-        self::assertContains('ROLE_ADMIN', $updated->getRoles());
+        self::assertContains('ROLE_SUPER_ADMIN', $updated->getRoles());
     }
 
-    public function testUserSearchEndpointRequiresTheAdminRole(): void
+    public function testUserSearchEndpointRequiresTheSuperAdminRole(): void
     {
         $this->createUser('member@example.com', false);
         $admin = $this->createUser('admin@example.com', true);
@@ -160,6 +169,10 @@ final class AdminUserControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
 
         $this->client->loginUser($this->findUserByEmail('member@example.com'));
+        $this->client->request('GET', '/autocomplete/admin_user_autocomplete_field', ['query' => 'member']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
         $this->client->request('GET', '/autocomplete/admin_user_autocomplete_field', ['query' => 'member']);
         self::assertResponseStatusCodeSame(403);
 
@@ -199,12 +212,15 @@ final class AdminUserControllerTest extends WebTestCase
         return $user;
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $superAdmin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($superAdmin ? ['ROLE_SUPER_ADMIN'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

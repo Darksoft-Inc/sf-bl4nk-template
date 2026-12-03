@@ -55,6 +55,7 @@ final class TranslatedPagesTest extends WebTestCase
             '/register',
             '/login',
             '/reset-password',
+            '/reset-password/check-email',
         ]);
     }
 
@@ -83,7 +84,7 @@ final class TranslatedPagesTest extends WebTestCase
 
     public function testMemberPagesTranslateFully(): void
     {
-        $this->client->loginUser($this->createUser('member@example.com'));
+        $this->client->loginUser($this->createUser('member@example.com', ['ROLE_CONTRIBUTOR']));
 
         $this->assertPagesTranslateFully(['/profile', '/shared', '/shared/new']);
     }
@@ -95,9 +96,10 @@ final class TranslatedPagesTest extends WebTestCase
         $em->persist($map);
         $em->flush();
 
-        $this->client->loginUser($this->createUser('admin@example.com', admin: true));
+        $this->client->loginUser($this->createUser('admin@example.com', ['ROLE_SUPER_ADMIN']));
 
         $this->assertPagesTranslateFully([
+            '/admin',
             '/admin/users',
             '/admin/announcements',
             '/admin/announcements/new',
@@ -151,14 +153,15 @@ final class TranslatedPagesTest extends WebTestCase
         }
     }
 
-    private function createUser(string $email, bool $admin = false): User
+    /**
+     * @param list<string> $roles
+     */
+    private function createUser(string $email, array $roles = []): User
     {
         $user = new User();
         $user->setEmail($email);
         $user->setIsVerified(true);
-        if ($admin) {
-            $user->setRoles(['ROLE_ADMIN']);
-        }
+        $user->setRoles($roles);
         $user->setPassword($this->passwordHasher->hashPassword($user, 'guard-password'));
 
         $em = static::getContainer()->get('doctrine')->getManager();

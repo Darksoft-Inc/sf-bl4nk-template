@@ -43,9 +43,9 @@ Replace both defaults before deployment. The current values are placeholders.
 
 `framework.enabled_locales` is set to `['en']` in `config/packages/framework.yaml`, and `en` is the default locale. Three catalogs live in `translations/`:
 
-- `messages.en.yaml` covers page titles, navigation, form labels, flash messages, and email texts. Templates render these keys through the `trans` filter, and the form theme translates label keys through the `messages` domain.
+- `messages.en.yaml` covers page titles, navigation, form labels, the other flash messages, and the generic email greeting and signature. Templates render these keys through the `trans` filter, and the form theme translates label keys through the `messages` domain.
 - `validators.en.yaml` covers the entity and form constraint messages. The validator translates them through the `validators` domain.
-- `security.en.yaml` covers `app.verified_email_required`, the key `VerifiedUserChecker` throws. The login template translates it through the `security` domain.
+- `security.en.yaml` covers the authentication flow: `app.verified_email_required`, the key `VerifiedUserChecker` throws, the login texts, the password reset texts, the verification and reset emails, and the flashes that report a verified email or a changed password. The login template and the authentication templates translate these keys through the `security` domain.
 
 Email subjects are set inside the email templates through `email.setSubject()`. Adding a locale means copying the three catalogs and enabling the locale in `framework.enabled_locales`. For pages with long prose, follow the content-heavy pages policy in `docs/DECISIONS.md`: prose comes from per-locale templates or from a dataset, not from the catalogs.
 
@@ -55,7 +55,7 @@ Email subjects are set inside the email templates through `email.setSubject()`. 
 
 ## Security and signed URLs
 
-`config/packages/security.yaml` defines a user provider and a `form_login` authenticator on the `main` firewall. The routes are `app_login` and `app_logout`. `App\Security\VerifiedUserChecker` requires a verified email address before login. Successful login and logout redirect to `app_index`. The profile route uses `#[IsGranted('ROLE_USER')]`. The `access_control` list guards `/admin` with `ROLE_ADMIN`.
+`config/packages/security.yaml` defines a user provider and a `form_login` authenticator on the `main` firewall. The routes are `app_login` and `app_logout`. `App\Security\VerifiedUserChecker` requires a verified email address before login. Successful login and logout redirect to `app_index`. The profile route uses `#[IsGranted('ROLE_USER')]`. The `access_control` list guards `/admin` with `ROLE_ADMIN`, the base staff role. The `role_hierarchy` gives each section its role: `ROLE_PUBLISHER` for announcements, `ROLE_CARTOGRAPHER` for maps, `ROLE_SUPERVISOR` for the login audit, `ROLE_MAINTAINER` for maintenance, and `ROLE_SUPER_ADMIN` for the user section; `ROLE_CONTRIBUTOR` is a member role that opens the shared upload form.
 
 The firewall enables persistent sessions with `remember_me`: the cookie lives 7 days, is signed with `%kernel.secret%` (`APP_SECRET`, see the production item in `TODO.md`), and is only sent when the login form's `_remember_me` checkbox is checked. `LoginAuditSubscriber` records every login and every persistent-session restore; see `docs/DECISIONS.md`.
 
@@ -75,7 +75,7 @@ The limiter state lives in the `cache.rate_limiter` pool, a child of `cache.app`
 
 ## Symfony version
 
-`composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. The installed runtime is Symfony 8.2.0.
+`composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. The installed patch moves with `composer update`; the current install is 8.2.1.
 
 ## Configuration reference
 

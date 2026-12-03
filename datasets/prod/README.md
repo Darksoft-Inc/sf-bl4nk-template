@@ -9,7 +9,7 @@ production load is safe to re-run: a slug new to the database inserts a
 row, a known slug updates the fields the record names, and rows created
 through the application stay as they are.
 
-The first production load usually creates the admin account:
+The first production load usually creates the super admin account. It is the only role that opens the user section, and it can grant the other roles from there:
 
 ```yaml
 users:
@@ -17,7 +17,7 @@ users:
         email: you@example.org
         # Choose a real password; it is hashed at load time.
         password: 'a real secret'
-        roles: [ROLE_ADMIN]
+        roles: [ROLE_SUPER_ADMIN]
         isVerified: true
 ```
 

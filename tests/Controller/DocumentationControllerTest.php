@@ -22,8 +22,8 @@ final class DocumentationControllerTest extends WebTestCase
         self::assertPageTitleContains('Welcome');
         self::assertSelectorTextContains('main h1', 'Welcome');
 
-        // The navbar links the documentation pages.
-        self::assertSelectorExists('.navbar a[href="/docs/welcome"]');
+        // The navbar links the documentation pages and marks the current one.
+        self::assertSelectorExists('.navbar a[href="/docs/welcome"].active[aria-current="page"]');
     }
 
     public function testTermsPageRendersItsPlaceholder(): void

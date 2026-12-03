@@ -54,7 +54,15 @@ The development database uses PostgreSQL through `DATABASE_URL` in `.env`.
 symfony console app:dataset:load
 ```
 
-The command loads `datasets/shared/` plus `datasets/dev/` in one transaction: an admin and a member account with the passwords documented in `datasets/dev/users.yaml`, one announcement, and one demo map with a point, a route type, and a route. Records are keyed by dataset slug: the command inserts new slugs and stops before any write when a slug already exists, so after an edit to the files apply the change with `--update`, and rebuild a disposable database from empty tables with `--clear` (interactive confirmation, or `--force`; refused in prod). Rows created outside the import are never touched by either mode. A subset of a dataset loads on its own when its references name rows of an earlier load, which is the practical way to update a few records of a large set. Large loads write in batches of 100 records between two flushes; `--batch-size=N` bounds memory further or speeds the load up. The rules and the format are in `docs/DECISIONS.md`.
+The command loads `datasets/shared/` plus `datasets/dev/` in one transaction: an admin and a member account with the passwords documented in `datasets/dev/users.yaml`, one announcement, and one demo map with a point, a route type, and a route.
+
+Records are keyed by dataset slug:
+
+- The default mode inserts new slugs and stops before any write when a slug already exists.
+- `--update` applies the fields a record names on a known slug and accepts removal entries. Use it after every edit to the files.
+- `--clear` empties every table and then inserts. It asks for confirmation interactively, requires `--force` otherwise, and is refused in the prod environment.
+
+Rows created outside the import are never touched. A subset of a dataset loads on its own when its references name rows of an earlier load, which is the practical way to update a few records of a large set. Large loads write in batches of 100 records between two flushes; `--batch-size=N` bounds memory further or speeds the load up. The rules and the format are in `docs/DECISIONS.md`.
 
 For production, create the records in `datasets/prod/` on the server, which git ignores, and load them with `symfony console app:dataset:load --env=prod`, then with `--env=prod --update` after every edit. The workflow, including the first admin account and removal entries, is in `datasets/prod/README.md`.
 

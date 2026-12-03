@@ -60,6 +60,15 @@ final class AdminMaintenanceControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testPublisherCannotOpenTheMaintenancePages(): void
+    {
+        $this->client->loginUser($this->createUser('publisher@example.com', false, ['ROLE_PUBLISHER']));
+
+        $this->client->request('GET', '/admin/maintenance/uploads');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testUploadsListShowsFilesPerKind(): void
     {
         $filename = $this->writeAvatarFixture('list');
@@ -201,12 +210,15 @@ final class AdminMaintenanceControllerTest extends WebTestCase
         return $filename;
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_MAINTAINER'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

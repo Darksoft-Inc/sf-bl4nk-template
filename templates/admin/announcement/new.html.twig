@@ -9,6 +9,9 @@
         {{ form_row(form.title) }}
         {{ form_row(form.publishedAt) }}
         {{ form_row(form.content) }}
-        <button type="submit" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
+            <a class="btn btn-secondary" href="{{ path('app_admin_announcement_index') }}">{{ 'app.cancel'|trans }}</a>
+        </div>
     {{ form_end(form) }}
 {% endblock %}

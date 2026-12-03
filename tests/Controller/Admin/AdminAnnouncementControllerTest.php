@@ -50,6 +50,15 @@ final class AdminAnnouncementControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testOtherStaffRolesCannotManageAnnouncements(): void
+    {
+        $this->client->loginUser($this->createUser('supervisor@example.com', false, ['ROLE_SUPERVISOR']));
+
+        $this->client->request('GET', '/admin/announcements');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testAdminCreatesAnAnnouncement(): void
     {
         $admin = $this->createUser('admin@example.com', true);
@@ -57,6 +66,7 @@ final class AdminAnnouncementControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/announcements/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/announcements"]');
 
         $this->client->submitForm('Save', [
             'announcement_form[title]' => 'Fresh news',
@@ -89,6 +99,7 @@ final class AdminAnnouncementControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/announcements/'.$announcement->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/announcements"]');
 
         $this->client->submitForm('Save', [
             'announcement_form[title]' => 'New title',
@@ -135,12 +146,15 @@ final class AdminAnnouncementControllerTest extends WebTestCase
         self::assertSelectorTextContains('.announcement-title', 'The needle');
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_PUBLISHER'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 

@@ -5,14 +5,18 @@
 {% block admin_body %}
     <h1>{{ 'app.admin.map.edit_page'|trans }}: {{ map.name }}</h1>
 
+    <div class="sticky-top bg-body border-bottom d-flex align-items-center gap-2 py-3 mb-4">
+        <span class="text-body-secondary me-auto">{{ 'app.admin.map.parameters'|trans }}</span>
+        <button type="submit" form="map-form" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
+        <a class="btn btn-secondary" href="{{ path('app_admin_map_index') }}">{{ 'app.cancel'|trans }}</a>
+    </div>
+
     <section class="mb-4">
-        <h2 class="h5">{{ 'app.admin.map.parameters'|trans }}</h2>
-        {{ form_start(form) }}
+        {{ form_start(form, {form_id: 'map-form'}) }}
             {{ form_row(form.name) }}
             {{ form_row(form.image) }}
             {{ form_row(form.minZoom) }}
             {{ form_row(form.maxZoom) }}
-            <button type="submit" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
         {{ form_end(form) }}
     </section>
 

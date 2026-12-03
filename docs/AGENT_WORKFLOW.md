@@ -21,7 +21,7 @@ php bin/console doctrine:schema:create --env=test
 
 Run dev-env commands through `symfony console`: the CLI injects the `DATABASE_URL` and `MAILER_DSN` of the running Docker services, including the dynamic ports that `php bin/console` cannot see.
 
-Run test-env commands with plain PHP (`php bin/console ... --env=test`, `php bin/phpunit`), never through the Symfony CLI. `AGENTS.md` shows `symfony php bin/phpunit` in its running-the-app section: that example does not apply to the test environment, and `AGENTS.md` is a recipe file the project does not edit. With the Docker services up, the CLI injects the container `DATABASE_URL`, which wins over the SQLite URL in `.env.test`, and the `dbname_suffix` `_test` points the run at the `app_test` database of the container, which no setup step creates. Every database test then fails on connect. `TESTING.md` names the failure messages of that mistake.
+Run test-env commands with plain PHP (`php bin/console ... --env=test`, `php bin/phpunit`), never through the Symfony CLI. With the Docker services up, the CLI injects the container `DATABASE_URL`, which wins over the SQLite URL in `.env.test`, and the `dbname_suffix` `_test` points the run at the `app_test` database of the container, which no setup step creates. Every database test then fails on connect. `TESTING.md` names the failure messages of that mistake.
 
 See `SETUP.md` and `TESTING.md` for details.
 
@@ -32,8 +32,9 @@ Run the checks that apply to the change:
 ```bash
 php bin/phpunit
 symfony console lint:container
-symfony console lint:yaml config/ datasets/
+symfony console lint:yaml config/ datasets/ .github/
 symfony console lint:twig templates/
+symfony console lint:translations
 vendor/bin/phpstan analyse --no-progress
 vendor/bin/php-cs-fixer fix --dry-run
 vendor/bin/twig-cs-fixer lint templates/
@@ -45,6 +46,7 @@ Run `symfony console sass:build` after changing SCSS files. Run `vendor/bin/php-
 ## Limits
 
 - Do not modify `AGENTS.md` as part of project tasks unless the user asks.
+- Do not point the test environment at PostgreSQL or create an `app_test` database to make a test command work. The suite uses SQLite; run it with `php bin/phpunit`.
 - Do not commit generated files from `var/`, `public/assets/`, or `assets/vendor/`.
 - Do not add PHPStan suppressions or a baseline to hide errors.
 - Do not use `json_decode()` for request data. Use `MapRequestPayload` or `MapQueryString`.

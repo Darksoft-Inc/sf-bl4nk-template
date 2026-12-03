@@ -1,0 +1,12 @@
+{% do email.setSubject('app.email.verification.subject'|trans({}, 'security')) %}
+<h1>{{ 'app.email.verification.heading'|trans({}, 'security') }}</h1>
+
+<p>
+    {{ 'app.email.verification.intro'|trans({}, 'security') }} <br><br>
+    <a href="{{ signedUrl|raw }}">{{ 'app.email.verification.link'|trans({}, 'security') }}</a>.
+    {{ 'app.email.verification.expires'|trans({'%expires%': expiresAtMessageKey|trans(expiresAtMessageData, 'VerifyEmailBundle')}, 'security') }}
+</p>
+
+<p>
+    {{ 'app.email.cheers'|trans }}
+</p>

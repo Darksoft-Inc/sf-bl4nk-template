@@ -14,19 +14,19 @@ final class TranslationCoverageTest extends TestCase
 {
     private const PROJECT_DIR = __DIR__.'/../..';
 
-    public function testTemplateKeysExistInTheMessagesCatalog(): void
+    public function testTemplateKeysExistInACatalog(): void
     {
         self::assertSame([], self::missingKeys(
-            self::catalogKeys('messages'),
+            self::catalogKeys('messages', 'security'),
             ["'(?<key>app\.[a-z0-9_.]+)'\|trans"],
             self::files('templates'),
         ));
     }
 
-    public function testFormLabelsAndHelpKeysExistInTheMessagesCatalog(): void
+    public function testFormLabelsAndHelpKeysExistInACatalog(): void
     {
         self::assertSame([], self::missingKeys(
-            self::catalogKeys('messages'),
+            self::catalogKeys('messages', 'security'),
             [
                 "'label' => '(?<key>app\.[a-z0-9_.]+)'",
                 "label: '(?<key>app\.[a-z0-9_.]+)'",
@@ -50,10 +50,10 @@ final class TranslationCoverageTest extends TestCase
         ));
     }
 
-    public function testControllerTransKeysExistInTheMessagesCatalog(): void
+    public function testControllerTransKeysExistInACatalog(): void
     {
         self::assertSame([], self::missingKeys(
-            self::catalogKeys('messages'),
+            self::catalogKeys('messages', 'security'),
             ["->trans\('(?<key>app\.[a-z0-9_.]+)'"],
             self::files('src/Controller'),
         ));
@@ -107,14 +107,17 @@ final class TranslationCoverageTest extends TestCase
     /**
      * @return array<string, true>
      */
-    private static function catalogKeys(string $catalog): array
+    private static function catalogKeys(string ...$catalogs): array
     {
-        $data = Yaml::parseFile(self::PROJECT_DIR.'/translations/'.$catalog.'.en.yaml');
-        \assert(\is_array($data));
-
         $keys = [];
-        foreach (self::flatten($data) as $key) {
-            $keys[$key] = true;
+
+        foreach ($catalogs as $catalog) {
+            $data = Yaml::parseFile(self::PROJECT_DIR.'/translations/'.$catalog.'.en.yaml');
+            \assert(\is_array($data));
+
+            foreach (self::flatten($data) as $key) {
+                $keys[$key] = true;
+            }
         }
 
         return $keys;

@@ -1,6 +1,7 @@
 # Messages for the shared pages: navigation, forms, flash messages, and emails.
 
 app:
+    cancel: Cancel
     page:
         start: Start
         login: Log in
@@ -38,9 +39,6 @@ app:
         last_connection_at: 'on %date%'
         last_connection_from: 'from %ip%'
         never_connected: 'Never connected'
-    login:
-        logged_in_as: 'You are logged in as %identifier%.'
-        remember_me: 'Keep me signed in'
     announcement:
         none: 'No announcements yet.'
         published_on: 'Published on %date%'
@@ -128,6 +126,8 @@ app:
             login_audit: 'Login audit'
             maintenance: Maintenance
         page:
+            home: Administration
+            home_intro: 'Choose a section from the navigation above.'
             users: Users
             announcements: Announcements
             maps: Maps
@@ -145,7 +145,13 @@ app:
             close: Close
             actions: Actions
             roles: Roles
+            contributor: Contributor
             administrator: Administrator
+            publisher: Publisher
+            cartographer: Cartographer
+            supervisor: Supervisor
+            maintainer: Maintainer
+            superadmin: Super Administrator
             search:
                 label: 'Search a user'
                 placeholder: 'Type to search users'
@@ -260,16 +266,13 @@ app:
         flash:
             user_updated: 'The user has been updated.'
             user_not_updated: 'The user could not be updated.'
-            self_demotion_forbidden: 'You cannot remove your own admin role.'
+            self_demotion_forbidden: 'You cannot remove your own super admin role.'
             announcement_created: 'The announcement has been created.'
             announcement_updated: 'The announcement has been updated.'
         search:
             filter: Filter
     flash:
         dismiss: 'Dismiss'
-        email_verified: 'Your email address has been verified.'
-        email_already_verified: 'Your email address has already been verified.'
-        password_changed: 'Your password has been changed.'
         avatar_updated: 'Your avatar has been updated.'
     avatar:
         save: 'Save the avatar'
@@ -285,25 +288,6 @@ app:
         remove: Remove
         file_type_not_accepted: 'File type not accepted: %files%'
         too_many_files: 'Too many files, not added: %files%'
-    reset_password:
-        request_help: 'Enter your email address, and we will send you a link to reset your password.'
-        send_email: 'Send password reset email'
-        reset: 'Reset password'
-        check_email:
-            sent: 'If an account matching your email exists, then an email was just sent that contains a link that you can use to reset your password.'
-            expires: 'This link will expire in %expires%.'
-            not_received: "If you don't receive an email please check your spam folder or"
-            try_again: 'try again'
     email:
         greeting: 'Hi!'
         cheers: 'Cheers!'
-        verification:
-            subject: 'Please Confirm your Email'
-            heading: 'Hi! Please confirm your email!'
-            intro: 'Please confirm your email address by clicking the following link:'
-            link: 'Confirm my Email'
-            expires: 'This link will expire in %expires%.'
-        reset:
-            subject: 'Your password reset request'
-            intro: 'To reset your password, please visit the following link'
-            expires: 'This link will expire in %expires%.'

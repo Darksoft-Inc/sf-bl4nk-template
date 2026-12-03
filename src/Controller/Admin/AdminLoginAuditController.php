@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\Pagination\PaginatorInterface;
 
 #[Route('/admin/login-audit')]
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ROLE_SUPERVISOR')]
 final class AdminLoginAuditController extends AbstractController
 {
     #[Route('', name: 'app_admin_login_audit_index')]

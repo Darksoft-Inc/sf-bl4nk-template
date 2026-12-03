@@ -366,36 +366,8 @@
     "symfony/ux-pagination": {
         "version": "v3.7.2"
     },
-    "symfony/ux-router": {
-        "version": "3.7",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "3.7",
-            "ref": "b03a5915775fa7baeaa12de244481fe5bf6218ac"
-        },
-        "files": [
-            "assets/router.js",
-            "config/packages/ux_router.yaml",
-            "var/routes/index.js"
-        ]
-    },
     "symfony/ux-toolkit": {
         "version": "v3.7.1"
-    },
-    "symfony/ux-translator": {
-        "version": "3.7",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "3.7",
-            "ref": "19f7d619b8a020da57cf6ea1f1d79e14179892b3"
-        },
-        "files": [
-            "assets/translator.js",
-            "config/packages/ux_translator.yaml",
-            "var/translations/index.js"
-        ]
     },
     "symfony/ux-twig-component": {
         "version": "3.7",

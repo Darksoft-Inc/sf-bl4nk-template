@@ -1,6 +1,6 @@
 # Current choices and open questions
 
-This page records current project choices that are not obvious from the code. It also records questions that need an answer during the work in `TODO.md`.
+This page records current project choices that are not obvious from the code. Entries are dated: when two entries disagree, the later one wins. It also records questions that need an answer during the work in `TODO.md`.
 
 ## Test database
 
@@ -13,6 +13,8 @@ Consequence: `doctrine:migrations:migrate --env=test` fails on SQLite. Tests nee
 Decision from 2026-11-19: keep SQLite for tests. The test schema comes from the entity metadata through `doctrine:schema:create`, which works on every platform. The committed migration stays PostgreSQL specific, because a migration holds raw SQL for one platform, and it targets the development and production databases only. A PostgreSQL test database would need the Docker service for every test run.
 
 `config/packages/doctrine.yaml` keeps the ParaTest `dbname_suffix`. DoctrineBundle ignores that option for SQLite, so the test file is always `var/test.db`.
+
+Update from 2026-12-11: `AGENTS.md` now names plain `php bin/phpunit` and the SQLite rule. The generated file showed `symfony php bin/phpunit`, and agents followed it into the container PostgreSQL. Keep this override when the recipe updates.
 
 Update from 2026-11-22: `doctrine:schema:drop --force --env=test` is not a reliable reset. `SchemaTool::dropSchema` swallows every per-statement exception (`catch (Throwable) { // ignored }`, still on the 3.9 branch, with the stated rationale that a dropped table "probably just doesn't exist"), so the command prints "dropped successfully" and exits 0 while tables remain. Reproduced on the starter schema: the leftover varied from run to run (nothing one run, `map` the next), and a following `doctrine:schema:create` then failed on a table "already exists". The test database is a disposable SQLite file, so the reset deletes it: `rm -f var/test.db*` then `doctrine:schema:create --env=test`, the commands SETUP.md documents and the `drop_database_test` alias runs. A drop against the development PostgreSQL keeps working for what it is: a best-effort cleanup that may skip tables.
 
@@ -32,11 +34,11 @@ Consequence: the prebuilt `bootstrap.min.css` is never loaded. Color customizati
 
 ## Symfony version
 
-Current choice: Symfony `8.2.*`, installed as 8.2.0.
+Current choice: Symfony `8.2.*`. The installed patch moves with `composer update`; the current install is 8.2.1.
 
-Evidence: `composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. `symfony console about` reports v8.2.0, with maintenance ending in 07/2027.
+Evidence: `composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. `symfony console about` reports the installed 8.2 patch (8.2.1), with maintenance ending in 07/2027.
 
-Decision from 2026-12-03: `composer update "symfony/*" --with-all-dependencies` moved every symfony package from the beta builds to v8.2.0, and the `minimum-stability: dev` allowance left `composer.json` with `prefer-stable`, so no pre-release installs anymore. The same update re-synced the ux-translator entries of `importmap.php` to the recipe pins: the recipe declares `intl-messageformat` at `^10.5.11`, flex re-runs `importmap:require` whenever the installed version stops satisfying that constraint, and the installed 12.1.5 had drifted in through a manual `importmap:update`.
+Decision from 2026-12-03: `composer update "symfony/*" --with-all-dependencies` moved every Symfony package from the beta builds to stable v8.2.0. `composer.json` keeps the default stability, so no pre-release installs.
 
 Consequence: `composer update` delivers 8.2 patch releases. Installing a future pre-release, 8.3.0-BETA1 for instance, needs the version constraint and the stability raised together.
 
@@ -46,13 +48,13 @@ Current choice: form login at `/login`, logout at `/logout`, and a verified emai
 
 Evidence: `config/packages/security.yaml` configures `form_login` with CSRF protection and `App\Security\VerifiedUserChecker`. `SecurityController` declares both routes. Login, logout, registration, verification, and password change redirect to `app_index`.
 
-Consequence: unverified users cannot sign in. The profile route requires `ROLE_USER` through `#[IsGranted('ROLE_USER')]`. `access_control` is still empty.
+Consequence: unverified users cannot sign in. The profile route requires `ROLE_USER` through `#[IsGranted('ROLE_USER')]`. `access_control` guards `/admin` with `ROLE_ADMIN`, and each admin controller repeats its section role, as the Admin section records.
 
 Open question: which other routes need access rules when the app grows.
 
-Decision from 2026-11-21: logout submits as POST behind the `logout` CSRF token, through the `logout-link` recipe of the UX Toolkit.
+Decision from 2026-11-21: logout submits as POST behind the `logout` CSRF token, through the shared `PostLink` component.
 
-Evidence: `config/packages/security.yaml` sets `enable_csrf: true` on the firewall logout, the `app_logout` route accepts POST only, and the navbar, the start page, and the login page render `<twig:LogoutLink>`, which wraps the existing `PostLink` component. `config/packages/csrf_protection.yaml` already listed `logout` among the stateless token ids, so the double-submit cookie flow covers the token without a session, and the `csrf-protection` Stimulus controller already runs on the hidden field the recipe renders. A GET request gets a 405, and a bad token gets a 403 and keeps the session.
+Evidence: `config/packages/security.yaml` sets `enable_csrf: true` on the firewall logout, the `app_logout` route accepts POST only, and the navbar, the start page, and the login page call `<twig:PostLink href="{{ logout_path() }}" csrfTokenId="logout">` directly. The toolkit's `LogoutLink` recipe escapes HTML labels, so the project does not use it (see Rich button labels below). `config/packages/csrf_protection.yaml` lists `logout` among the stateless token ids, so the double-submit cookie flow covers the token without a session. A GET request gets a 405, and a bad token gets a 403 and keeps the session.
 
 Consequence: `SecurityControllerTest` submits the rendered logout form, and its new case covers the 405 on GET. `CsrfProtectionControllerTest` covers the bad token. The two maintenance tests pick the token of their own form instead of the first `_csrf_token` input on the page, because the navbar logout form carries one too.
 
@@ -76,7 +78,7 @@ The deprecation was reported to `SymfonyCasts/verify-email-bundle` on 2026-11-21
 
 Current choice: `en` is the default locale and the only enabled locale.
 
-Evidence: `config/packages/framework.yaml` sets `enabled_locales: ['en']`. `translations/` holds `messages.en.yaml`, `validators.en.yaml`, and `security.en.yaml`. Controllers translate flash messages with `TranslatorInterface`, templates use the `trans` filter, and constraint messages use the `validators` domain.
+Evidence: `config/packages/framework.yaml` sets `enabled_locales: ['en']`. `translations/` holds `messages.en.yaml`, `validators.en.yaml`, and `security.en.yaml`. Controllers translate flash messages with `TranslatorInterface`, templates use the `trans` filter, constraint messages use the `validators` domain, and the authentication flow uses the `security` domain.
 
 Consequence: adding a locale requires copying the three catalogs and enabling the locale in `framework.enabled_locales`. Email subjects live in the email templates through `email.setSubject()`, so the subject follows the locale of the rendering request.
 
@@ -92,9 +94,9 @@ Consequence: mail reaches Mailpit when commands run through the Symfony CLI, bec
 
 Decision from 2026-11-19: PHPUnit is the source of truth and Pest is a presentation layer.
 
-Evidence: every test class extends `TestCase` or `WebTestCase` and uses no Pest-only syntax, so both `php bin/phpunit` and `vendor/bin/pest` run the same suite. `AGENTS.md` names `php bin/phpunit`. `AGENTS.md` is a recipe file tracked in `symfony.lock`, so the project does not edit it; `docs/AGENT_WORKFLOW.md` and `docs/TESTING.md` hold the project specific layer over it.
+Evidence: every test class extends `TestCase` or `WebTestCase` and uses no Pest-only syntax, so both `php bin/phpunit` and `vendor/bin/pest` run the same suite. `AGENTS.md` names `php bin/phpunit` and the SQLite rule for the test run; `docs/AGENT_WORKFLOW.md` and `docs/TESTING.md` hold the rest of the project-specific layer.
 
-Consequence: tests stay in the PHPUnit class style, including future tests. Pest-only features such as `test()` closures and `arch()` would leave `php bin/phpunit` unable to run the whole suite, so they are not used. `run_tests` in `aliases.sh` runs `php bin/phpunit`.
+Consequence: tests stay in the PHPUnit class style, including future tests. Pest-only features such as `test()` closures and `arch()` would leave `php bin/phpunit` unable to run the whole suite, so they are not used. `run_tests` in `aliases.sh` runs `vendor/bin/pest`; `php bin/phpunit` remains the source of truth.
 
 Deprecation reporting: with PHPUnit 10 and newer, the bridge does not register its deprecation handler and `SYMFONY_DEPRECATIONS_HELPER` has no effect. PHPUnit reports deprecations itself, and `phpunit.dist.xml` fails the run on app code deprecations through `failOnSelfDeprecation` and `failOnDirectDeprecation` while reporting vendor triggered indirect deprecations without failing. The `UriSigner::sign()` deprecation that both runners showed was resolved on 2026-11-19 through the signer override; see the Email verification signer section.
 
@@ -110,13 +112,13 @@ Consequence: every password submitted in a test performs one request to `api.pwn
 
 Decision from 2026-11-21: the base template renders anonymous Twig components, and the icons are locked into the repository.
 
-Evidence: `templates/components/Navbar.html.twig` holds the navigation and `templates/components/FlashMessages.html.twig` renders every flash type as a Bootstrap alert with an icon. `base.html.twig` calls both, so the per-page flash loops in the register and reset request templates are gone. `ux:icons:lock` imported the 11 icons used by the templates into `assets/icons/`.
+Evidence: `templates/components/Navbar.html.twig` holds the navigation and `templates/components/FlashMessages.html.twig` renders every flash type as a Bootstrap alert with an icon. `base.html.twig` calls both, so the per-page flash loops in the register and reset request templates are gone. `ux:icons:lock` imported the icons used by the templates into `assets/icons/`.
 
 Consequence: pages render without a network connection, and a new icon in a template needs one `php bin/console ux:icons:lock` run before it renders offline. See `docs/ARCHITECTURE.md`.
 
-Decision from 2026-11-21: the root element declares its language and the dark theme, and the account logout renders through the `logout-link` recipe.
+Decision from 2026-11-21: the root element declares its language and the dark theme.
 
-Evidence: `templates/base.html.twig` opens with `<html lang="{{ app.request.locale }}" data-bs-theme="dark">`. The language attribute lets screen readers pick the pronunciation and gives the dormant `symfony/ux-translator` runtime its page locale if it is ever wired; the theme attribute belongs to the palette record in the Generated CSS section. `ux:install logout-link --kit=common` wrote `templates/components/LogoutLink.html.twig`, which reuses `PostLink` and `logout_path()`.
+Evidence: `templates/base.html.twig` opens with `<html lang="{{ app.request.locale }}" data-bs-theme="dark">`. The language attribute lets screen readers pick the pronunciation; the theme attribute belongs to the palette record in the Generated CSS section.
 
 Decision from 2026-11-21: the flash alerts dismiss through the `closeable` recipe, and the successes close on their own.
 
@@ -130,9 +132,13 @@ Decision from 2026-11-21: admins are users with `ROLE_ADMIN` stored in the roles
 
 Evidence: `User::getRoles()` guarantees `ROLE_USER` for everyone, so no role hierarchy is needed. `config/packages/security.yaml` guards `^/admin` and the controllers repeat the check with `#[IsGranted('ROLE_ADMIN')]`. `config/packages/ux_pagination.yaml` selects the Bootstrap theme shipped with the bundle, and the lists order on stable keys with a fixed page size of 10. The user edit form lives in a modal per row, built from the UX Toolkit bootstrap kit; the forms are named `user_edit_{id}` so ten rows on a page do not produce duplicate field ids. The password fields on the public forms got the toggle from the `password-visibility` recipe of the common kit.
 
-Consequence: a new admin page follows the same rules: an `/admin` path, the `IsGranted` attribute, and the shared layout in `templates/layouts/admin.html.twig`. The announcement gained its author; the migration was generated with `symfony console make:migration` against the development database. The user edit replaces the roles wholesale but an admin cannot remove the own admin role: the controller rejects the change with a flash and reloads the user, and rejected or invalid submissions reload the user as well so the list never shows unflushed in-memory values.
+Consequence: a new admin page follows the same rules: an `/admin` path, the `IsGranted` attribute, and the shared layout in `templates/layouts/admin.html.twig`. The announcement gained its author; the migration was generated with `symfony console make:migration` against the development database. The user edit replaces the roles wholesale, but an account cannot remove its own super admin role: the controller rejects the change with a flash and reloads the user, and rejected or invalid submissions reload the user as well so the list never shows unflushed in-memory values.
 
 Why the reload is needed: a mapped form writes the submitted values into the model during submit, before validation, so an invalid submission leaves them in the managed entity. Under the test client the kernel and its entity manager survive the redirect, and the list query then returns the managed instance instead of the database row. Production processes rebuild the entity manager per request, and the reload also removes the risk of a later flush in the same request writing rejected values.
+
+Update from 2026-12-04: the admin area is split by role instead of one `ROLE_ADMIN` for every page. `config/packages/security.yaml` keeps `ROLE_ADMIN` as the base staff role that opens `/admin`, and declares the hierarchy: `ROLE_PUBLISHER`, `ROLE_CARTOGRAPHER`, and `ROLE_SUPERVISOR` inherit `ROLE_ADMIN`; `ROLE_MAINTAINER` inherits `ROLE_CONTRIBUTOR`, `ROLE_PUBLISHER`, and `ROLE_CARTOGRAPHER`; `ROLE_SUPER_ADMIN` inherits `ROLE_MAINTAINER`, `ROLE_SUPERVISOR`, and `ROLE_ALLOWED_TO_SWITCH`; the firewall keeps `switch_user` disabled, so the last entry prepares impersonation without enabling it. The controllers carry the matching `#[IsGranted]`: `ROLE_PUBLISHER` for announcements, `ROLE_CARTOGRAPHER` for every map controller, `ROLE_SUPERVISOR` for the login audit, `ROLE_MAINTAINER` for uploads and cleanup, and `ROLE_SUPER_ADMIN` for the user list and the user autocomplete endpoint. `AdminHomeController` renders `/admin`, and the admin layout hides the sections the current account cannot open, so the navigation never links to a page that answers 403. The user edit still replaces the roles wholesale, but the self-demotion guard now checks `ROLE_SUPER_ADMIN`, the role that opens the user section.
+
+Evidence: the role names describe the section they open; the hierarchy makes a maintainer a publisher and cartographer without granting the login audit, and a super admin gets every section. The tests log each admin suite in with its own role and check that another staff role gets 403, so a missing guard fails the suite before the navigation hides the link.
 
 ## User uploads
 
@@ -148,11 +154,13 @@ Evidence: `SharedController` guards the section with `#[IsGranted('ROLE_USER')]`
 
 Consequence: an upload whose owner account was deleted keeps its file and row with a null owner: the relation is `ON DELETE SET NULL`, and no identifier snapshot is kept, unlike the login audit, because a shared file is member content, not a security record, and the email of a deleted account has no reason to outlive the account. Such a file is removed from the maintenance pages only. Image processing stays out: the detail page lets the browser cap the display size, the choice the avatar made. Shared files are user content, not authored base data, so `SharedUpload` carries no dataset slug and the importable types stay six.
 
+Update from 2026-12-04: uploading a shared file requires `ROLE_CONTRIBUTOR`, a member role outside the admin hierarchy. Every signed-in member keeps the list and the detail pages, and the list hides the upload button when the account lacks the role, so a plain member can read the shared files without seeing an action that answers 403. The owner still deletes the own file; the delete route stays on `ROLE_USER` and checks the ownership, so an account that lost the contributor role can remove what it uploaded before.
+
 ## Upload management
 
 Decision from 2026-11-21: each upload category is managed separately through one contract, and the admin maintenance section lists and removes files of every kind.
 
-Evidence: `App\Uploads\UploadKindInterface` defines the contract: a kind owns its storage location and its own file-name rules, lists its files with an owner and a public URL when one exists, and removes a file together with the field that references it. Kinds register through the `app.upload_kind` tag; `AdminMaintenanceController` collects them into a map by kind name. The remove action posts through the `post-link` recipe with the `remove-upload` CSRF token id, and `AvatarUploadKind` validates its hex names before any file operation, so path traversal through the kind name or file name cannot reach the disk.
+Evidence: `App\Uploads\UploadKindInterface` defines the contract: a kind owns its storage location and its own file-name rules, lists its files with an owner and a public URL when one exists, and removes a file together with the field that references it. Kinds register through the `app.upload_kind` tag; `UploadsController` collects them into a map by kind name. The remove action posts through the `post-link` recipe with the `remove-upload` CSRF token id, and `AvatarUploadKind` validates its hex names before any file operation, so path traversal through the kind name or file name cannot reach the disk.
 
 Consequence: a new category is one class implementing the interface plus its own validation and clearing rules; the maintenance pages pick it up without changes. Map images arrive as such a kind, and pre-existing images can serve as backgrounds; both landed on 2026-11-21, see the Annotated 2D map section.
 
@@ -178,7 +186,7 @@ The image pool: `MapImageUploadKind` manages `public/uploads/maps/` through the 
 
 The popups: the bridge inserts popup content as HTML, so the builder escapes point titles, point descriptions, and route texts with `htmlspecialchars` before they reach the `InfoWindow`. An admin cannot store a script through the annotation fields.
 
-The admin write path: `AdminMapController` manages maps, parameters, and the image pool; `AdminMapPointController`, `AdminMapRouteTypeController`, and `AdminMapRouteController` manage the three entry kinds from the map edit page. Route vertices come from a textarea holding one "x, y" pair per line: `RoutePoints::parse` is the single rule for both the form constraint and the controller write, so the stored line always matches the accepted text. The zoom pair is validated by a callback constraint on the `maxZoom` field that reads the model value of `minZoom`, which the form has already written during submit. Deleting a map cascades over its points, routes, and route types; deleting a route type cascades over its routes, and the confirm text names the route count.
+The admin write path: `App\Controller\Admin\Map\MapController` manages maps, parameters, and the image pool; `App\Controller\Admin\Map\MapPointController`, `App\Controller\Admin\Map\MapRouteTypeController`, and `App\Controller\Admin\Map\MapRouteController` manage the three entry kinds from the map edit page. Route vertices come from a textarea holding one "x, y" pair per line: `RoutePoints::parse` is the single rule for both the form constraint and the controller write, so the stored line always matches the accepted text. The zoom pair is validated by a callback constraint on the `maxZoom` field that reads the model value of `minZoom`, which the form has already written during submit. Deleting a map cascades over its points, routes, and route types; deleting a route type cascades over its routes, and the confirm text names the route count.
 
 The empty required fields: the form mapper writes the submitted data into the model during submit, before validation runs, so an empty submission of a mapped field with a non-nullable setter (the zoom caps, the position, the color, the route type select) reaches the setter as null and crashes the request with a TypeError. The browser cannot produce that request, because these inputs carry the native `required` and `type=number` or `type=color` validation; only a hand-crafted post reaches it, and it needs an admin session and a valid CSRF token, writes nothing, and renders the generic error page, so it is not a security issue. The map forms close it with the framework's own hook, `App\Form\KeepCurrentData::emptyData()`: the `empty_data` option returns the current view data, so an empty submission keeps the value unchanged instead of crashing, and normal submissions still map. The other forms of the app keep the pre-existing behavior for now; the same one-line option extends to them the same way when wanted. The optional route name is a browser-reachable case of its own: the browser sends an empty string when the field is cleared, the controller stores that as null, and the popup falls back to the type name, as the form help text promises.
 
@@ -246,7 +254,7 @@ Decision from 2026-11-19: how a page with long prose gets its text.
 
 The approaches are not exclusive. A feature chooses per page: a documentation feature can keep static prose in per-locale templates while managed content comes from a dataset, and forms keep using the catalogs.
 
-Approach A is implemented by the documentation route since 2026-11-21: `templates/documentation/{page}.{locale}.html.twig`, with the default locale as fallback, and no code change for a new page or variant.
+Approach A is implemented by the documentation route since 2026-11-21: `templates/content/documentation/{page}.{locale}.html.twig`, with the default locale as fallback, and no code change for a new page or variant.
 
 Adding a locale means copying the catalogs and, when prose pages exist, adding their per-locale templates or dataset content too.
 
@@ -264,9 +272,15 @@ Removal from 2026-11-21: `symfony/uid` is uninstalled.
 
 Evidence: no code used it since the restore, and the recorded planned uses do not need it. Deferred references can use slug columns, such as a scenario dataset naming records before they exist, and a dataset loader can resolve relations between its own rows at insert time, so the stored rows never depend on a client-generated UUID or ULID.
 
-Consequence: `composer.json` and `composer.lock` no longer contain the package, and the entity identifiers row in `docs/PURPOSE.md` records the slug approach instead. `symfony/ux-router` and `symfony/ux-translator` remain the only restored packages without a consumer; the routes dump stays empty until a JavaScript feature names its first route, and the same review rule applies at the next pass.
+Consequence: `composer.json` and `composer.lock` no longer contain the package, and the entity identifiers row in `docs/PURPOSE.md` records the slug approach instead.
 
-The remaining UX packages match the target features: autocomplete for search, dropzone for uploads, icons and twig components for the interface, leaflet maps for the annotated map, pagination for admin lists, and translator for translations.
+Removal from 2026-12-11: `symfony/ux-router` and `symfony/ux-translator` are uninstalled.
+
+Evidence: no template or JavaScript imported their entry files. The router only served a JavaScript feature that never arrived, and the translator dependency kept `intl-messageformat` on a version the vendor package did not declare. The package review rule in `docs/PURPOSE.md` applies to both.
+
+Consequence: the two bundles, `assets/router.js`, `assets/translator.js`, `config/packages/ux_router.yaml`, `config/packages/ux_translator.yaml`, and their `importmap.php` entries are gone. Templates render URLs and translated texts on the server.
+
+The remaining UX packages match the target features: autocomplete for search, dropzone for uploads, icons and Twig components for the interface, Leaflet maps for the annotated map, and pagination for admin lists.
 
 ## Dataset import
 
@@ -274,7 +288,7 @@ Decision from 2026-11-21: datasets are YAML files keyed by a stored slug, and on
 
 Evidence: the format follows the repository: `symfony/yaml` is already a hard dependency, every other human-written data file (configuration, translations) is YAML, and `lint:yaml` covers the new directory. The user's earlier system keyed imported rows by a UID and kept updates safe that way; this project replaces the generated identifier with the dataset slug, the approach recorded when `symfony/uid` was removed on 2026-11-21. The `dataset_slug` column (unique, nullable) on the six importable entities, added by `Version20261121212030`, is that key: a load finds existing rows by it, so re-runs update instead of duplicating, and rows created by hand or through the application, whose column is null, are never matched, updated, or deleted. Relations are `@type.slug` references resolved at load time in an order computed from the references themselves, so records can be written in any order and reference each other across files, and no stored row depends on a client-generated identifier.
 
-Consequence: the same import code serves development and production, as `docs/PURPOSE.md` requires. Files load from `datasets/shared/` in every environment plus `datasets/<environment>/`; the prod directory is git-ignored, because production records hold real values such as the admin password, hashed at load time. A record may name any subset of its type's fields: on an existing row only the named fields change, and a new slug must carry every required field. Removal is opt-in and bounded, answering the known drawback of a keyed import: a record written as `slug: {remove: true}`, which names only the slug, deletes the row carrying that slug and nothing else, cascading the way the schema defines, and the entry can be dropped once the row is gone. `--purge` deletes every row that carries a slug and is refused in the prod environment; it asks for confirmation interactively and requires `--force` otherwise. `--dry-run` runs the whole load and rolls it back. One load is one transaction, and invalid structure, unknown or circular references fail before any write. Tests keep creating their own rows, so test data stays in the fixture style; only the loader's own tests read dataset files, from `tests/fixtures/datasets/`.
+Consequence: the same import code serves development and production, as `docs/PURPOSE.md` requires. Files load from `datasets/shared/` in every environment plus `datasets/<environment>/`; the prod directory is git-ignored, because production records hold real values such as the admin password, hashed at load time. A record may name any subset of its type's fields: on an existing row only the named fields change, and a new slug must carry every required field. Removal is opt-in and bounded, answering the known drawback of a keyed import: a record written as `slug: {remove: true}`, which names only the slug, deletes the row carrying that slug and nothing else, cascading the way the schema defines, and the entry can be dropped once the row is gone. `--purge` deletes every row that carries a slug and is refused in the prod environment; it asks for confirmation interactively and requires `--force` otherwise. (Superseded by the three-mode decision below.) `--dry-run` runs the whole load and rolls it back. One load is one transaction, and invalid structure, unknown or circular references fail before any write. Tests keep creating their own rows, so test data stays in the fixture style; only the loader's own tests read dataset files, from `tests/fixtures/datasets/`.
 
 Decision from 2026-11-21: a reference resolves against the current load first and against an earlier load second, so a dataset can be loaded in parts.
 
@@ -284,9 +298,9 @@ Consequence: a purge load must be self-contained: the purge deletes every slugge
 
 Decision from 2026-11-21: the loader runs two passes over the files and writes in batches, and the map entity constructors no longer write into the inverse collections.
 
-Evidence: the memory measurement of the first version, which parsed every record into memory and flushed once, loaded 20,003 records into 545 MB under a debug kernel, dominated by the Doctrine data collector storing a backtrace per query, an artifact of `kernel.debug` that any import pays. Measured again with debug off, the state a production import runs in, on the test SQLite database: the kernel boots into 49 MB; 20,003 records in batches of 100 peak at 106 MB and 3.3 s; 100,003 records peak at 220 MB and 20 s; the same 100,003 records written in one flush, the pattern of the first version, peak at 487 MB. The first pass therefore keeps only a light index, record identity, file, and references, and releases each file after reading it; the second pass streams the files again and flushes and clears every 100 records through `--batch-size`, so the entity manager holds one batch at a time. The constructors of `MapPoint`, `MapRouteType`, and `MapRoute` previously added each new entity to the parent's inverse collection: the parent arrives in the second pass as a reference proxy, and initializing its collection reloads every earlier child, which turns batched writes back into one growing collection. The inverse collections are read models that hydrate from the database, and no reader of a freshly built parent existed, so the constructors stopped writing into them. The map tests that relied on the shared in-memory collection now clear the entity manager before their rendering requests, which makes them read the same hydrated state production reads.
+Evidence: the memory measurement of the first version, which parsed every record into memory and flushed once, loaded 20,003 records into 545 MB under a debug kernel, dominated by the Doctrine data collector storing a backtrace per query, an artifact of `kernel.debug` that any import pays. Measured again with debug off, the state a production import runs in, on the test SQLite database: the kernel boots into 49 MB; 20,003 records in batches of 100 peak at 106 MB and 3.3 s; 100,003 records peak at 220 MB and 20 s; the same 100,003 records written in one flush, the pattern of the first version, peak at 487 MB. The loader therefore writes in batches: it flushes and clears every 100 records through `--batch-size`, so the entity manager holds one batch at a time. The constructors of `MapPoint`, `MapRouteType`, and `MapRoute` previously added each new entity to the parent's inverse collection: the parent arrives as a reference proxy, and initializing its collection reloads every earlier child, which turns batched writes back into one growing collection. The inverse collections are read models that hydrate from the database, and no reader of a freshly built parent existed, so the constructors stopped writing into them. The map tests that relied on the shared in-memory collection now clear the entity manager before their rendering requests, which makes them read the same hydrated state production reads.
 
-Dimensioning from 2026-11-22: a load targets 2,000 to 40,000 rows, the scale of the previous hand-built importer of the earlier architecture, which reached 30,000, so the loader is judged against that ceiling rather than against the shipped development seed. Measured against the test database with debug off, one file holding one map and N points: 30,000 rows in batches of 100 peak at 140 MB in 5.1 s, 40,000 rows at 173 MB in 7.2 s, and the same 40,000 written in one flush (`--batch-size 40000`) peak at 275 MB in 7.6 s. These numbers are process resident memory, so they sit about 50 MB above the zend-level peaks recorded above. The batching and the resolver id harvesting stay sized right: one flush costs 60 percent more memory at the same duration. What the ceiling puts in question is the second parse with the pending-list ordering, which exists only to keep the record data out of memory: the write phase already holds one file's complete parsed records, and the single-file 40,000-row run above holds the whole corpus at once within 173 MB, so a one-parse load that keeps its records and writes them in the order the cycle check computes cannot exceed that measured peak. The simplification is the open item in `TODO.md`; the batching, the transaction, and the reference resolution stay as they are.
+Dimensioning from 2026-11-22: a load targets 2,000 to 40,000 rows, the scale of the previous hand-built importer of the earlier architecture, which reached 30,000, so the loader is judged against that ceiling rather than against the shipped development seed. Measured against the test database with debug off, one file holding one map and N points: 30,000 rows in batches of 100 peak at 140 MB in 5.1 s, 40,000 rows at 173 MB in 7.2 s, and the same 40,000 written in one flush (`--batch-size 40000`) peak at 275 MB in 7.6 s. These numbers are process resident memory, so they sit about 50 MB above the zend-level peaks recorded above. The batching and the resolver id harvesting stay sized right: one flush costs 60 percent more memory at the same duration. What the ceiling puts in question is the second parse with the pending-list ordering, which exists only to keep the record data out of memory: the write phase already holds one file's complete parsed records, and the single-file 40,000-row run above holds the whole corpus at once within 173 MB, so a one-parse load that keeps its records and writes them in the order the cycle check computes cannot exceed that measured peak. The simplification landed on 2026-11-22, recorded below; the batching, the transaction, and the reference resolution stay as they are.
 
 Measured against production shape on 2026-11-22: the prod environment against the compose PostgreSQL, the same one-file corpus, a 256M cap matching the smallest prod host. With the default batches of 100, 40,000 rows peak at 167 MB resident in 48 s and complete under `php -d memory_limit=256M`, and 30,000 rows peak at 140 MB in 36 s under the same cap. With `--batch-size 40000`, one flush, the same 40,000 rows peak at 278 MB resident and also complete under the cap, but with almost no headroom: the zend peak that the limit polices came close to 256 MB, and a record heavier than the bench shape, which carries a title and two numbers, exhausts it. The default batching stays the rule on a 256M host, and the ceiling is not the place to raise `--batch-size`. PostgreSQL is where the time goes, about 1.2 ms per row across the slug lookup and the insert, so a 40,000-row load takes under a minute and the 2,000-row floor takes seconds.
 
@@ -332,11 +346,15 @@ Consequence: adding a page is one attribute on a service, and the rebuild valida
 
 Decision from 2026-11-22: the CI platform is GitHub Actions, and the template repository runs the whole quality chain on every push and pull request.
 
-Evidence: `.github/workflows/ci.yml` runs the chain of the P2 item: `sass:build`, the test schema creation, the lint commands, PHPStan, the PHP and Twig style dry runs, and `php bin/phpunit`. The workflow runs on `ubuntu-latest` over a matrix of PHP 8.4 and 8.5, the floor and the runtime of `composer.json`. Every command runs on plain `php bin/console`, not the Symfony CLI: CI runs no Docker service, and the plain command never depends on the container state, the rule `docs/AGENT_WORKFLOW.md` already states for the test environment. The tests need no network: the suite replays the HIBP exchanges from `tests/recordings/`, and the SQLite test database is self-contained.
+Evidence: `.github/workflows/ci.yml` runs the quality chain: `sass:build`, the test schema creation, the lint commands, PHPStan, the PHP and Twig style dry runs, and `php bin/phpunit`. The workflow runs on `ubuntu-latest` over a matrix of PHP 8.4 and 8.5, the floor and the runtime of `composer.json`. Every command runs on plain `php bin/console`, not the Symfony CLI: CI runs no Docker service, and the plain command never depends on the container state, the rule `docs/AGENT_WORKFLOW.md` already states for the test environment. The tests need no network: the suite replays the HIBP exchanges from `tests/recordings/`, and the SQLite test database is self-contained.
 
 The platform choice: standard GitHub-hosted runners are free and unmetered for public repositories (GitHub billing, read on 2026-11-22), so a public template runs CI at no cost, on any plan. A private derived project pays from its included monthly compute instead, 12 dollars on the GitHub Free plan, about 2,000 standard Linux minutes at the 0.006 dollar rate, which covers dozens of full chain runs, and a self-hosted runner is free of GitHub metering. Under MIT, a derived project carries no obligation at all: it may keep its repository private, and the CI minutes are the only cost it may ever see.
 
 Consequence: the workflow and `run_all_checks` in `aliases.sh` describe the same chain in two places, and a change to the chain updates both. The runner chain lists each check as its own step, so a failure names the check that failed. The suite runs through `php bin/phpunit` only: Pest is a presentation layer over the same tests, recorded in `docs/TESTING.md`, and one runner is the source of truth.
+
+## Maker and debug bundles
+
+Observation from 2026-12-11: `symfony/maker-bundle` and `symfony/debug-bundle` are development tools. `config/bundles.php` enables them only in the `dev` environment, so they do not load in `prod`. They belong in `require-dev` in `composer.json`; if they appear in `require`, move them with Composer and keep `config/bundles.php` unchanged.
 
 ## Rate limiting
 
@@ -357,6 +375,8 @@ Evidence: `docs/PURPOSE.md` plans private sections and admin functions, but no a
 Consequence: an admin role, a real admin user, and fixtures land with the first admin feature. Tests create their own users, so a fixture user would only be dead data today.
 
 Update from 2026-11-21: the admin section carries `ROLE_ADMIN`, and the dataset import ships the accounts as dataset records instead of hand-written fixtures: `datasets/dev/users.yaml` holds the admin and the member with documented development passwords, and the accounts of a deployed instance come from the git-ignored `datasets/prod/` directory through the same load command. Tests still create their own users, so the suite stays independent of the datasets.
+
+Update from 2026-12-04: the first admin account carries `ROLE_SUPER_ADMIN`, the only role that opens the user section, and the member account keeps no extra role, so it reads the shared files without uploading them. The other roles land through the user edit form, which a super admin can open.
 
 ## Dev health route
 

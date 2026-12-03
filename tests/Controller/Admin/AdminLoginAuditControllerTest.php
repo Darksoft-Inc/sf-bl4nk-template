@@ -46,6 +46,15 @@ final class AdminLoginAuditControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testMaintainerCannotReadTheLoginAudit(): void
+    {
+        $this->client->loginUser($this->createUser('maintainer@example.com', false, ['ROLE_MAINTAINER']));
+
+        $this->client->request('GET', '/admin/login-audit');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testListShowsRowsNewestFirst(): void
     {
         $user = $this->createUser('listed@example.com', false);
@@ -98,12 +107,15 @@ final class AdminLoginAuditControllerTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function createUser(string $email, bool $admin): User
+    /**
+     * @param list<string>|null $roles
+     */
+    private function createUser(string $email, bool $admin, ?array $roles = null): User
     {
         $user = (new User())
             ->setEmail($email)
             ->setIsVerified(true)
-            ->setRoles($admin ? ['ROLE_ADMIN'] : [])
+            ->setRoles($roles ?? ($admin ? ['ROLE_SUPERVISOR'] : []))
         ;
         $user->setPassword($this->passwordHasher->hashPassword($user, 'CorrectHorseBatteryStaple42!'));
 
