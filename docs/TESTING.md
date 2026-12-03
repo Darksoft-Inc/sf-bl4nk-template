@@ -138,6 +138,6 @@ GitHub Actions runs the quality chain on every push and pull request through `.g
 
 ## Coverage gaps
 
-The P2 test list from `TODO.md` is complete. The remaining test work is tied to the deferred items there: the rate limiting tests with the production readiness pass.
+No known gap remains in the current feature set. Rate limiting is covered by `tests/Controller/AuthRateLimitTest.php`.
 
 When fixing a bug, write a test that reproduces it first.

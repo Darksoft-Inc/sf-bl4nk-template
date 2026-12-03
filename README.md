@@ -14,7 +14,7 @@
 
 A Symfony application baseline for public-facing services: MMO games, collaborative tools, and sandboxes. It holds the features that several applications share, so each new application starts from the same base and adds its own domain rules. It is a working base, not a finished product.
 
-The baseline is Symfony 8.2 (currently installed as a beta; a stable release is required before production use) on PHP 8.4 or newer, with Bootstrap 5.3, Symfony UX, Asset Mapper, and Stimulus. `docs/PURPOSE.md` records the scope and the rules for package decisions.
+The baseline is Symfony 8.2 on PHP 8.4 or newer, with Bootstrap 5.3, Symfony UX, Asset Mapper, and Stimulus. `docs/PURPOSE.md` records the scope and the rules for package decisions.
 
 ## Features
 
@@ -29,7 +29,7 @@ The baseline is Symfony 8.2 (currently installed as a beta; a stable release is 
 - Generated reference pages: `/reference` renders pages declared on services through the `Reference` attribute, validated at build time, with values that come from class constants and container parameters.
 - Interface: Bootstrap 5.3 compiled from Sass, Twig components, locked icons, and translations.
 
-Every target feature from `docs/PURPOSE.md` is built. `TODO.md` at the repository root tracks the remaining work, such as the production values and the stable Symfony release.
+Every target feature from `docs/PURPOSE.md` is built. `TODO.md` at the repository root tracks the remaining work, such as the production values.
 
 ## Requirements
 
