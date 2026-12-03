@@ -32,11 +32,13 @@ Consequence: the prebuilt `bootstrap.min.css` is never loaded. Color customizati
 
 ## Symfony version
 
-Current choice: Symfony `8.2.*`, currently installed as 8.2.0-BETA2.
+Current choice: Symfony `8.2.*`, installed as 8.2.0.
 
-Evidence: `composer.json` requires `8.2.*` and allows dev packages. `symfony console about` reports the beta version.
+Evidence: `composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. `symfony console about` reports v8.2.0, with maintenance ending in 07/2027.
 
-Open question: when to move to a stable Symfony release.
+Decision from 2026-12-03: `composer update "symfony/*" --with-all-dependencies` moved every symfony package from the beta builds to v8.2.0, and the `minimum-stability: dev` allowance left `composer.json` with `prefer-stable`, so no pre-release installs anymore. The same update re-synced the ux-translator entries of `importmap.php` to the recipe pins: the recipe declares `intl-messageformat` at `^10.5.11`, flex re-runs `importmap:require` whenever the installed version stops satisfying that constraint, and the installed 12.1.5 had drifted in through a manual `importmap:update`.
+
+Consequence: `composer update` delivers 8.2 patch releases. Installing a future pre-release, 8.3.0-BETA1 for instance, needs the version constraint and the stability raised together.
 
 ## Authentication
 
