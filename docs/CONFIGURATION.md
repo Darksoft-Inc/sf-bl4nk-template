@@ -75,7 +75,7 @@ The limiter state lives in the `cache.rate_limiter` pool, a child of `cache.app`
 
 ## Symfony version
 
-`composer.json` requires `8.2.*` and allows dev packages. The installed runtime is Symfony 8.2.0-BETA2. Move to a stable release before production use.
+`composer.json` requires `8.2.*` with the default stability, so composer resolves stable releases only. The installed runtime is Symfony 8.2.0.
 
 ## Configuration reference
 

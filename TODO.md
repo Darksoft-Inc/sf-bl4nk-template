@@ -21,10 +21,8 @@ Progress on 2026-11-22: the dataset import gained its production rules. The load
 
 ## P1: Move off Symfony 8.2 beta before production use
 
-- [ ] Move off Symfony 8.2 beta before production use.
-  - Symfony 8.2 RC1 is planned for the end of November 2026. A beta is acceptable for development, so this item does not block feature work.
-  - `composer.json:4-5` allows dev packages.
-  - The runtime reports Symfony 8.2.0-BETA2.
+- [x] Move off Symfony 8.2 beta before production use.
+  - Symfony 8.2.0 is out and the runtime reports v8.2.0. `composer update "symfony/*" --with-all-dependencies` moved the 54 symfony packages from the beta builds to v8.2.0 and bumped the twig extras, `symfony/ux-icons`, and transitive dependencies; `symfony.lock` changed nothing, so no recipe moved. `minimum-stability: dev` and `prefer-stable` left `composer.json`, so the default stable-only resolution applies and no pre-release installs again. The same update re-synced the ux-translator entries of `importmap.php` to the recipe's pinned `intl-messageformat` 10.x set: the newer 12.x versions had drifted in through a manual `importmap:update`, flex re-runs `importmap:require` when an installed version stops satisfying a recipe constraint, and no page imports those entries yet. The regenerated `config/reference.php` and `config/schema.json` carry the final option set, and `docs/DECISIONS.md`, `docs/PURPOSE.md`, and `docs/CONFIGURATION.md` state the stable version. Verified on 2026-12-03: both runners pass with 213 tests and 1283 assertions, PHPStan, the lint commands, and the two style dry runs pass, and the test schema validates in sync; the dev schema validation stayed unrun because its credentials come from the compose containers and Docker is unavailable in this environment.
 
 ## P2: Test infrastructure and tooling
 

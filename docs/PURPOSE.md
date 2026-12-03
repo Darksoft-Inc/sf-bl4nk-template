@@ -6,7 +6,7 @@ The current code implements the baseline and most of the features listed below. 
 
 ## Application baseline
 
-- Symfony 8.2. The installed version is 8.2.0-BETA2. RC1 is planned for the end of November 2026. A beta is enough for development. Use a stable release before production.
+- Symfony 8.2. The installed version is 8.2.0, a stable release, and composer resolves stable packages only.
 - PHP 8.4 or newer. PHP 8.5 is recommended for advanced Symfony features.
 - Bootstrap 5.3 for the layout on desktop, tablet, and mobile screens. Sass builds the styles from the Bootstrap source so colors can be customized.
 - Symfony UX with Asset Mapper and Stimulus. Turbo is not part of the baseline and is not installed. The target applications use multi-page navigation rather than a single-page application.
