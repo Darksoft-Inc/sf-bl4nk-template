@@ -227,6 +227,7 @@ final class AdminMapEntryControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/maps/'.$map->getId().'/route-types/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps/'.$map->getId().'/edit"]');
 
         $this->client->submitForm('Save', [
             'map_route_type_form[name]' => 'Trade road',
@@ -242,6 +243,7 @@ final class AdminMapEntryControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/maps/route-types/'.$type->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps/'.$map->getId().'/edit"]');
 
         $this->client->submitForm('Save', [
             'map_route_type_form[name]' => 'Old trade road',

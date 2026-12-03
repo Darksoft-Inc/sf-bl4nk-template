@@ -8,10 +8,13 @@
 
         {{ form_start(form) }}
             {{ form_row(form.file) }}
-            <button type="submit" class="btn btn-primary">
-                {{ ux_icon('bi:upload', {class: 'me-1'}) }}
-                {{ 'app.shared.upload'|trans }}
-            </button>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    {{ ux_icon('bi:upload', {class: 'me-1'}) }}
+                    {{ 'app.shared.upload'|trans }}
+                </button>
+                <a class="btn btn-secondary" href="{{ path('app_shared_index') }}">{{ 'app.cancel'|trans }}</a>
+            </div>
         {{ form_end(form) }}
     </main>
 {% endblock %}

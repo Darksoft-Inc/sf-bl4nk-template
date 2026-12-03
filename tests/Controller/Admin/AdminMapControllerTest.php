@@ -80,6 +80,7 @@ final class AdminMapControllerTest extends WebTestCase
 
             $this->client->request('GET', '/admin/maps/new');
             self::assertResponseIsSuccessful();
+            self::assertSelectorExists('a.btn-secondary[href="/admin/maps"]');
 
             $this->client->submitForm('Save', [
                 'map_form[name]' => 'A known world',
@@ -161,6 +162,7 @@ final class AdminMapControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/maps/'.$map->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/maps"]');
         self::assertNotNull($crawler->filter('#map_form_minZoom')->attr('required'));
 
         // The section headers translate: their keys once missed from the
@@ -205,6 +207,8 @@ final class AdminMapControllerTest extends WebTestCase
 
             $this->client->request('GET', '/admin/maps/'.$map->getId().'/edit');
             self::assertResponseIsSuccessful();
+            self::assertSelectorExists('form#map-form');
+            self::assertSelectorExists('.sticky-top button.btn-primary[form="map-form"]');
 
             $this->client->submitForm('Save', [
                 'map_form[name]' => 'A renamed world',

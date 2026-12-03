@@ -1,3 +1,16 @@
+{% set nav_route = app.request.attributes.get('_route') ?? '' %}
+{% set nav_active = {
+    announcements: nav_route starts with 'app_announcement',
+    maps: nav_route starts with 'app_map',
+    documentation: nav_route starts with 'app_documentation',
+    shared: nav_route starts with 'app_shared',
+    admin: nav_route starts with 'app_admin',
+    profile: nav_route == 'app_profile',
+    login: nav_route == 'app_login',
+    register: nav_route == 'app_register',
+    reset_password: nav_route starts with 'app_forgot_password' or nav_route starts with 'app_reset_password',
+} %}
+
 <nav class="navbar navbar-expand-md bg-body-tertiary mb-4">
     <div class="container">
         <a class="navbar-brand d-inline-flex align-items-center" href="{{ path('app_index') }}">
@@ -10,26 +23,26 @@
         <div class="collapse navbar-collapse" id="navbarContent">
             <ul class="navbar-nav me-auto mb-2 mb-md-0">
                 <li class="nav-item">
-                    <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_announcement_index') }}">
+                    <a class="nav-link d-inline-flex align-items-center{{ nav_active.announcements ? ' active' }}" href="{{ path('app_announcement_index') }}"{% if nav_active.announcements %} aria-current="page"{% endif %}>
                         {{ ux_icon('bi:megaphone', {class: 'me-1'}) }}
                         {{ 'app.navigation.announcements'|trans }}
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_map_index') }}">
+                    <a class="nav-link d-inline-flex align-items-center{{ nav_active.maps ? ' active' }}" href="{{ path('app_map_index') }}"{% if nav_active.maps %} aria-current="page"{% endif %}>
                         {{ ux_icon('bi:map', {class: 'me-1'}) }}
                         {{ 'app.navigation.maps'|trans }}
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_documentation_show', {page: 'welcome'}) }}">
+                    <a class="nav-link d-inline-flex align-items-center{{ nav_active.documentation ? ' active' }}" href="{{ path('app_documentation_show', {page: 'welcome'}) }}"{% if nav_active.documentation %} aria-current="page"{% endif %}>
                         {{ ux_icon('bi:book', {class: 'me-1'}) }}
                         {{ 'app.navigation.documentation'|trans }}
                     </a>
                 </li>
                 {% if app.user %}
                     <li class="nav-item">
-                        <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_shared_index') }}">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.shared ? ' active' }}" href="{{ path('app_shared_index') }}"{% if nav_active.shared %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:images', {class: 'me-1'}) }}
                             {{ 'app.navigation.shared'|trans }}
                         </a>
@@ -40,14 +53,14 @@
                 {% if app.user %}
                     {% if is_granted('ROLE_ADMIN') %}
                         <li class="nav-item">
-                            <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_admin_user_index') }}">
+                            <a class="nav-link d-inline-flex align-items-center{{ nav_active.admin ? ' active' }}" href="{{ path('app_admin_user_index') }}"{% if nav_active.admin %} aria-current="page"{% endif %}>
                                 {{ ux_icon('bi:gear', {class: 'me-1'}) }}
                                 {{ 'app.navigation.admin'|trans }}
                             </a>
                         </li>
                     {% endif %}
                     <li class="nav-item">
-                        <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_profile') }}">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.profile ? ' active' }}" href="{{ path('app_profile') }}"{% if nav_active.profile %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:person-circle', {class: 'me-1'}) }}
                             {{ 'app.navigation.profile'|trans }}
                         </a>
@@ -68,19 +81,19 @@
                     </li>
                 {% else %}
                     <li class="nav-item">
-                        <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_login') }}">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.login ? ' active' }}" href="{{ path('app_login') }}"{% if nav_active.login %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:box-arrow-in-right', {class: 'me-1'}) }}
                             {{ 'app.navigation.login'|trans }}
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_register') }}">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.register ? ' active' }}" href="{{ path('app_register') }}"{% if nav_active.register %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:person-plus', {class: 'me-1'}) }}
                             {{ 'app.navigation.register'|trans }}
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link d-inline-flex align-items-center" href="{{ path('app_forgot_password_request') }}">
+                        <a class="nav-link d-inline-flex align-items-center{{ nav_active.reset_password ? ' active' }}" href="{{ path('app_forgot_password_request') }}"{% if nav_active.reset_password %} aria-current="page"{% endif %}>
                             {{ ux_icon('bi:key', {class: 'me-1'}) }}
                             {{ 'app.navigation.reset_password'|trans }}
                         </a>

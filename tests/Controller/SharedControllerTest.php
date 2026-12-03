@@ -375,6 +375,7 @@ final class SharedControllerTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/shared/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/shared"]');
 
         $token = $crawler->filter('#shared_upload_form__token')->attr('value');
         self::assertIsString($token);

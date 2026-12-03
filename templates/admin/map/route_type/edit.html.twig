@@ -8,6 +8,9 @@
     {{ form_start(form) }}
         {{ form_row(form.name) }}
         {{ form_row(form.color) }}
-        <button type="submit" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'app.admin.user.save'|trans }}</button>
+            <a class="btn btn-secondary" href="{{ path('app_admin_map_edit', {id: map.id}) }}">{{ 'app.cancel'|trans }}</a>
+        </div>
     {{ form_end(form) }}
 {% endblock %}

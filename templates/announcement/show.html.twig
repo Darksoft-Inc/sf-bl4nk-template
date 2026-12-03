@@ -15,9 +15,11 @@
             <div class="announcement-content">{{ announcement.content|app_markdown }}</div>
         </article>
 
-        <a class="d-inline-flex align-items-center" href="{{ path('app_announcement_index') }}">
-            {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}
-            {{ 'app.announcement.back'|trans }}
-        </a>
+        <div class="mt-4">
+            <a class="btn btn-secondary" href="{{ path('app_announcement_index') }}">
+                {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}
+                {{ 'app.announcement.back'|trans }}
+            </a>
+        </div>
     </main>
 {% endblock %}

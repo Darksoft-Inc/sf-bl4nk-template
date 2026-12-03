@@ -57,6 +57,7 @@ final class AdminAnnouncementControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/announcements/new');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/announcements"]');
 
         $this->client->submitForm('Save', [
             'announcement_form[title]' => 'Fresh news',
@@ -89,6 +90,7 @@ final class AdminAnnouncementControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/announcements/'.$announcement->getId().'/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.btn-secondary[href="/admin/announcements"]');
 
         $this->client->submitForm('Save', [
             'announcement_form[title]' => 'New title',

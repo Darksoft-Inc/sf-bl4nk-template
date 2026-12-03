@@ -1,6 +1,7 @@
 # Messages for the shared pages: navigation, forms, flash messages, and emails.
 
 app:
+    cancel: Cancel
     page:
         start: Start
         login: Log in

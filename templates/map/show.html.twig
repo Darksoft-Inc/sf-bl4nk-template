@@ -64,9 +64,11 @@
             }) }}
         </div>
 
-        <a class="d-inline-flex align-items-center" href="{{ path('app_map_index') }}">
-            {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}
-            {{ 'app.map.back'|trans }}
-        </a>
+        <div class="mt-4">
+            <a class="btn btn-secondary" href="{{ path('app_map_index') }}">
+                {{ ux_icon('bi:arrow-left', {class: 'me-1'}) }}
+                {{ 'app.map.back'|trans }}
+            </a>
+        </div>
     </main>
 {% endblock %}
