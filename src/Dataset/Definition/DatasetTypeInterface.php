@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Definition;
+
+use App\Dataset\Import\DatasetResolver;
 
 /**
  * One importable entity type. A type names its section in the dataset

@@ -2,12 +2,12 @@
 
 namespace App\Tests\Integration;
 
-use App\Dataset\DatasetException;
 use App\Dataset\DatasetLoader;
-use App\Dataset\DatasetMode;
-use App\Dataset\DatasetRecord;
-use App\Dataset\DatasetResolver;
-use App\Dataset\DatasetTypeInterface;
+use App\Dataset\Definition\DatasetException;
+use App\Dataset\Definition\DatasetMode;
+use App\Dataset\Definition\DatasetRecord;
+use App\Dataset\Definition\DatasetTypeInterface;
+use App\Dataset\Import\DatasetResolver;
 use App\Entity\Announcement;
 use App\Entity\Map;
 use App\Entity\MapPoint;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Definition;
 
 /**
  * One dataset file could not be loaded: invalid structure, an unknown or

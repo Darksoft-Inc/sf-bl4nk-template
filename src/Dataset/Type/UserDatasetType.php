@@ -2,9 +2,9 @@
 
 namespace App\Dataset\Type;
 
-use App\Dataset\DatasetRecord;
-use App\Dataset\DatasetResolver;
-use App\Dataset\DatasetTypeInterface;
+use App\Dataset\Definition\DatasetRecord;
+use App\Dataset\Definition\DatasetTypeInterface;
+use App\Dataset\Import\DatasetResolver;
 use App\Entity\User;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;

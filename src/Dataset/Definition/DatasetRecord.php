@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Definition;
+
+use App\Dataset\Import\DatasetResolver;
 
 /**
  * One record from a dataset file, with the context its messages need:

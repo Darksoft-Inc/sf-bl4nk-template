@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Definition;
 
 /**
  * The write modes of a dataset load. Insert leaves existing rows alone

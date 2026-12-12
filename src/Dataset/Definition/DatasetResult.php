@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Definition;
 
 /**
  * What one load run wrote: created, updated, and removed records per type

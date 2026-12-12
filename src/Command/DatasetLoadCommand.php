@@ -2,9 +2,9 @@
 
 namespace App\Command;
 
-use App\Dataset\DatasetException;
 use App\Dataset\DatasetLoader;
-use App\Dataset\DatasetMode;
+use App\Dataset\Definition\DatasetException;
+use App\Dataset\Definition\DatasetMode;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;

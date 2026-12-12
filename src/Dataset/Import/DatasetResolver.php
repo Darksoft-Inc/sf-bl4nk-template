@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Dataset;
+namespace App\Dataset\Import;
 
+use App\Dataset\Definition\DatasetTypeInterface;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
